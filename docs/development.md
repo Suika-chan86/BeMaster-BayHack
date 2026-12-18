@@ -26,9 +26,27 @@ npm.cmd run build
 .\.venv\Scripts\python.exe -m uvicorn bemaster.app:app --host 127.0.0.1 --port 8000
 ```
 
-打开 [联调页](http://127.0.0.1:8000/) 并点击「开始检查」。预期先全盖，再仅右食指开孔，点击「重新检查」可以复现。要确认服务本身是否启动，访问 [健康检查](http://127.0.0.1:8000/api/health)，应看到 `simulation`。
+打开 [练习室](http://127.0.0.1:8000/)。点击《小星星》第 1 小节第 2 拍，检查下一个音是否为 5 Sol，再按播放，观察高亮、声音和换指。用「选段循环」只练第 2 小节，确认长音延续两拍且能回到该小节第一拍。
+
+独立检查 Python 通信时，打开 [联调自检](http://127.0.0.1:8000/?check) 并点击「开始检查」。预期先全盖，再仅右食指开孔，点击「重新检查」可以复现。要确认服务本身是否启动，访问 [健康检查](http://127.0.0.1:8000/api/health)，应看到 `simulation`。
 
 **同步开发网页**，保持 Python 服务运行，另开一个终端执行 `npm.cmd run dev`。在 [Vite 开发页](http://127.0.0.1:5173/) 修改并查看界面。`/ws` 自动转发给 8000 端口。停止服务时分别按 Ctrl+C。
+
+仅开发练习室可单独使用 Vite。自检需要 Python 服务。两个端口的浏览器本地记录分开保存。
+
+| 修改目标 | 入口 |
+|---|---|
+| 曲目、示例指法、参考音调度 | [music.ts](../web/music.ts) |
+| 播放状态、定位、循环、练习记录 | [usePractice.ts](../web/usePractice.ts) |
+| 谱面高亮、换指提示、陶笛图 | [Score.tsx](../web/Score.tsx)、[Art.tsx](../web/Art.tsx) |
+| 播放栏、设置和曲谱库 | [Player.tsx](../web/Player.tsx)、[Panels.tsx](../web/Panels.tsx) |
+| 页面布局和窄屏适配 | [style.css](../web/style.css)、[controls.css](../web/controls.css) |
+
+现有练习谱每小节四拍，一位数字表示一拍，`-` 将前音延长一拍。暂时只支持整拍示例。后续接入上位机时，需要按正式计划的事件时长、版本及回执渲染，避免浏览器和上位机各自维护独立播放进度。
+
+## 发布静态练习室
+
+在项目根目录执行 `npm.cmd run build:pages`。把 `build/pages/` 里的文件直接放在站点根目录或项目子目录，确保入口是 `index.html`。脚本和图标使用相对路径。这个版本只运行浏览器模拟练习，不提供依赖 Python 的 `/?check` 入口。日常本地自检仍用 `npm.cmd run build` 生成的 `dist/`。
 
 ## 提交前检查
 

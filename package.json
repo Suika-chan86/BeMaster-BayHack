@@ -9,10 +9,12 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:pages": "tsc --noEmit && vite build --mode pages --base ./ --outDir ../build/pages",
     "lint": "biome check web vite.config.ts",
     "check": "npm run lint && npm run build"
   },
   "dependencies": {
+    "lucide-react": "1.94.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "4.6.7"

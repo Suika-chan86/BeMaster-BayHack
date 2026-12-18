@@ -1,0 +1,217 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { playScore, type Range, readScore, type Sound, songs } from "./music";
+
+export function useLocal<T>(key: string, initial: T) {
+  const [value, setValue] = useState<T>(() => {
+    try {
+      const raw = localStorage.getItem(`bemaster.${key}`);
+      return raw ? JSON.parse(raw) : initial;
+    } catch {
+      return initial;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(`bemaster.${key}`, JSON.stringify(value));
+    } catch {
+      /* Private mode */
+    }
+  }, [key, value]);
+  return [value, setValue] as const;
+}
+
+export type Entry = {
+  time: number;
+  song: string;
+  bar: number;
+  end: number;
+  bpm: number;
+  independent: boolean;
+  result: string;
+};
+
+export function usePractice() {
+  const [id, setId] = useLocal("song", "star");
+  const song = songs.find((s) => s.id === id) ?? songs[0];
+  const notes = useMemo(() => readScore(song), [song]);
+  const length = song.bars.length * 4;
+  const [beat, setBeat] = useState(0);
+  const [bpm, setBpm] = useState(song.tempo);
+  const [rate, setRate] = useState(1);
+  const [running, setRunning] = useState(false);
+  const [count, setCount] = useState(0);
+  const [loop, setLoop] = useState<Range | null>(null);
+  const [independent, setIndependent] = useState(false);
+  const [sound, setSound] = useLocal<Sound>("sound", {
+    volume: 0.65,
+    click: false,
+    melody: true,
+    countIn: false,
+  });
+  const [history, setHistory] = useLocal<Entry[]>("history", []);
+  const [message, setMessage] = useState("");
+  const engine = useRef<ReturnType<typeof playScore> | null>(null);
+  const audio = useRef<AudioContext | null>(null);
+  const revision = useRef(0);
+  const current = notes.findLastIndex((n) => n.start <= beat);
+  const note = notes[current] ?? { start: 0, pitch: 0, beats: 1 };
+  const bar = Math.min(Math.floor(beat / 4) + 1, song.bars.length);
+  const end = loop?.to ?? length;
+  const begin = loop?.from ?? 0;
+  const next =
+    notes[current + 1]?.start === end || !notes[current + 1]
+      ? loop
+        ? notes.find((n) => n.start === begin)
+        : undefined
+      : notes[current + 1];
+  const tempo = bpm * rate;
+
+  const pause = useCallback(() => {
+    revision.current++;
+    engine.current?.stop();
+    engine.current = null;
+    setRunning(false);
+    setCount(0);
+  }, []);
+  useEffect(() => {
+    const hidden = () => {
+      if (document.hidden) pause();
+    };
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      document.removeEventListener("visibilitychange", hidden);
+      engine.current?.stop();
+      void audio.current?.close();
+    };
+  }, [pause]);
+
+  function record(result: string, at = bar, until = at) {
+    setHistory((old) =>
+      [
+        {
+          time: Date.now(),
+          song: song.title,
+          bar: at,
+          end: until,
+          bpm: tempo,
+          independent,
+          result,
+        },
+        ...old,
+      ].slice(0, 200),
+    );
+  }
+  async function play(start = beat >= end ? begin : beat) {
+    const token = ++revision.current;
+    setMessage("");
+    try {
+      audio.current ??= new AudioContext();
+      const ctx = audio.current;
+      if (ctx.state !== "running") await ctx.resume();
+      if (token !== revision.current) return;
+      setRunning(true);
+      engine.current = playScore(
+        ctx,
+        notes,
+        start,
+        length,
+        loop,
+        tempo,
+        { ...sound, melody: sound.melody && !independent },
+        (position, remaining) => {
+          setBeat(position);
+          setCount(remaining);
+        },
+        () => {
+          engine.current = null;
+          setBeat(length);
+          setRunning(false);
+          record("播放完成", Math.floor(start / 4) + 1, song.bars.length);
+        },
+      );
+    } catch {
+      pause();
+      setMessage("无法启用音频，请检查浏览器的声音权限");
+    }
+  }
+  function seek(at: number) {
+    pause();
+    const position = Math.max(0, Math.min(at, length - 1));
+    const snapped = notes.findLast((n) => n.start <= position)?.start ?? 0;
+    if (snapped < begin || snapped >= end) setLoop(null);
+    setBeat(snapped);
+  }
+  function range(value: Range | null) {
+    pause();
+    setLoop(value);
+    if (value) setBeat(value.from);
+  }
+  function move(direction: number) {
+    const dest = notes[current + direction]?.start;
+    if (dest !== undefined && dest >= begin && dest < end) seek(dest);
+    else if (loop) seek(direction === 1 ? begin : end - 1);
+    else seek(direction === 1 ? length - 1 : 0);
+  }
+  function selectSong(songId: string) {
+    const choice = songs.find((s) => s.id === songId);
+    if (!choice) return;
+    pause();
+    setLoop(null);
+    setId(choice.id);
+    setBeat(0);
+    setBpm(choice.tempo);
+    setRate(1);
+  }
+  function changeTempo(value: number, speed = rate) {
+    pause();
+    setBeat(note.start);
+    setBpm(Math.min(200, Math.max(40, Math.round(value))));
+    setRate(speed);
+  }
+  function changeSound(options: Partial<Sound>) {
+    engine.current?.update(options);
+    setSound((s) => ({ ...s, ...options }));
+  }
+  function mode(solo: boolean) {
+    pause();
+    setIndependent(solo);
+    setBeat(begin);
+  }
+  return {
+    song,
+    notes,
+    beat,
+    note,
+    bar,
+    next,
+    bpm,
+    tempo,
+    length,
+    count,
+    running,
+    loop,
+    independent,
+    sound,
+    rate,
+    history,
+    message,
+    toggle: running ? pause : () => play(),
+    restart: () => {
+      pause();
+      setBeat(begin);
+      return play(begin);
+    },
+    pause,
+    seek,
+    range,
+    move,
+    selectSong,
+    changeTempo,
+    changeSound,
+    mode,
+    record,
+    stop: () => seek(begin),
+    clearHistory: () => setHistory([]),
+  };
+}
+export type Practice = ReturnType<typeof usePractice>;
