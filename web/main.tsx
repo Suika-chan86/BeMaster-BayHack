@@ -54,6 +54,7 @@ function Studio() {
   });
   const [liked, like] = useLocal<string[]>("liked", []);
   const saved = liked.includes(p.song.id);
+  const guideOpen = display.hints && !p.independent;
   function favorite(id: string) {
     like((list) => (list.includes(id) ? list.filter((key) => key !== id) : [...list, id]));
   }
@@ -220,12 +221,12 @@ function Studio() {
               </span>
             </div>
           )}
-          <div className="workbench">
+          <div className="workbench" data-folded={!full && !guideOpen}>
             <Score p={p} display={display} open={open} full={full} onFull={() => focus(!full)} />
             {!full && (
               <Guide
                 p={p}
-                visible={display.hints && !p.independent}
+                visible={guideOpen}
                 toggle={() => {
                   if (p.independent) p.mode(false);
                   save({ hints: !display.hints || p.independent });

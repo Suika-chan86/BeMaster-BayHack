@@ -238,8 +238,10 @@ h1 {
   box-shadow: 0 2px 5px #1f4b3914;
 }
 .workbench {
+  --guide-width: clamp(305px, 23.66vw, 362px);
+  --guide-padding: 23px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(305px, 26%, 380px);
+  grid-template-columns: minmax(0, 1fr) var(--guide-width);
   gap: var(--gap);
   flex: 1;
   min-height: 0;
@@ -432,28 +434,75 @@ h1 {
   background: var(--primary);
 }
 .guide {
-  padding: 0 23px clamp(14px, 2.3vh, 24px);
+  position: relative;
+  overflow: hidden;
+  padding: 0 var(--guide-padding) clamp(14px, 2.3vh, 24px);
 }
 h2 {
   gap: 9px;
   font-size: 18px;
   font-weight: 660;
 }
-.guide-head h2 .lucide {
+.guide .guide-toggle {
+  width: 100%;
+  height: 100%;
+  font-weight: inherit;
+  justify-content: space-between;
+}
+.guide-toggle:focus-visible {
+  outline-offset: -3px;
+  border-radius: 16px;
+}
+.guide-name,
+.guide-switch {
+  display: flex;
+  align-items: center;
+}
+.guide-name {
+  gap: 9px;
+}
+.guide-name svg {
   color: var(--primary);
 }
-.guide-content,
-.tip span {
-  display: inline-block;
-  margin-inline: 4px;
+.guide-switch {
+  width: 34px;
+  height: 34px;
+  justify-content: center;
+  color: #57766c;
+  border-radius: 11px;
+  background: #f2f7f5;
 }
-.hidden-guide {
+.guide-switch svg {
+  width: 19px;
+  height: 19px;
+}
+.guide-switch svg:where(:last-child) {
+  display: none;
+}
+.guide-toggle:hover .guide-switch {
+  background: #d9f2e7;
+  color: var(--deep);
+}
+.guide-body {
+  display: grid;
+  grid-template-rows: 1fr;
   flex: 1;
+  min-height: 0;
+}
+.guide-body[aria-hidden="true"] {
+  opacity: 0;
+  visibility: hidden;
+}
+.guide-content {
   min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
+}
+.tip span {
+  display: inline-block;
+  margin-inline: 4px;
 }
 .pitch {
   justify-content: space-between;
@@ -520,19 +569,66 @@ h2 {
   color: #437064;
   font-size: 14px;
 }
-.hidden-guide {
-  justify-content: center;
-  gap: 14px;
-  text-align: center;
-  color: var(--muted);
+@media (min-width: 801px) {
+  .workbench[data-folded="true"] {
+    grid-template-columns: minmax(0, 1fr) 56px;
+    gap: 13px;
+  }
+  .guide-head,
+  .guide-body {
+    width: calc(var(--guide-width) - 2 * var(--guide-padding) - 2px);
+  }
+  .workbench[data-folded="true"] .guide {
+    padding: 0;
+    border-radius: 21px;
+  }
+  .workbench[data-folded="true"] .guide-head {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 54px;
+    z-index: 1;
+  }
+  .guide .guide-toggle[aria-expanded="false"] {
+    position: relative;
+    justify-content: center;
+    color: var(--deep);
+    font-size: 15px;
+    background: #fbfefc;
+  }
+  .guide-toggle[aria-expanded="false"] .guide-switch {
+    position: absolute;
+    top: clamp(12px, 2vh, 22px);
+    color: var(--deep);
+    background: var(--light);
+  }
+  .guide-toggle[aria-expanded="false"] .guide-name {
+    writing-mode: vertical-rl;
+    letter-spacing: 0.2em;
+    gap: 13px;
+  }
+  .guide .guide-toggle[aria-expanded="false"]:hover {
+    background: #edf9f3;
+  }
+  .guide-body[aria-hidden="true"] {
+    transform: translateX(24px);
+  }
 }
-.hidden-guide p {
-  line-height: 1.8;
-  font-size: 14px;
-}
-.hidden-guide button {
-  color: var(--deep);
-  background: var(--light);
+@media (prefers-reduced-motion: no-preference) {
+  .workbench {
+    transition:
+      grid-template-columns 260ms cubic-bezier(0.22, 0.8, 0.3, 1),
+      gap 240ms;
+  }
+  .guide-body {
+    transition:
+      grid-template-rows 240ms,
+      opacity 180ms,
+      transform 220ms,
+      visibility 180ms;
+  }
+  .guide-body[aria-hidden="false"] {
+    transition-delay: 0s, 55ms, 55ms, 0s;
+  }
 }
 .focus .masthead,
 .focus .song {

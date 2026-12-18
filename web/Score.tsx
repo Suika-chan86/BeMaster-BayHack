@@ -1,11 +1,13 @@
 import {
   ArrowRight,
-  Eye,
-  EyeOff,
+  ChevronDown,
+  ChevronUp,
   Hand,
   Maximize2,
   Minimize2,
   Music2,
+  PanelRightClose,
+  PanelRightOpen,
   Repeat,
   SlidersHorizontal,
 } from "lucide-react";
@@ -44,14 +46,25 @@ export function Score({
     const container = viewport.current;
     const current = container?.querySelector<HTMLElement>("[aria-current=true]");
     if (!container || !current || !display.follow || active < 0) return;
-    const row = current.getBoundingClientRect(),
-      bounds = container.getBoundingClientRect();
-    if (row.bottom > bounds.bottom - 6 || row.top < bounds.top + 16) {
-      container.scrollTo({
-        top: container.scrollTop + row.top - bounds.top - 30,
-        behavior: "smooth",
-      });
-    }
+    const reveal = (behavior: ScrollBehavior) => {
+      const row = current.getBoundingClientRect(),
+        bounds = container.getBoundingClientRect();
+      if (row.bottom > bounds.bottom - 6 || row.top < bounds.top + 16) {
+        container.scrollTo({
+          top: container.scrollTop + row.top - bounds.top - 30,
+          behavior,
+        });
+      }
+    };
+    reveal(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
+    // Keep the selected beat in view when resizing the score with the sidebar.
+    let initial = true;
+    const observer = new ResizeObserver(() => {
+      if (!initial) reveal("instant");
+      initial = false;
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
   }, [active, display.follow]);
   return (
     <section className="sheet card" aria-label="数字简谱">
@@ -159,28 +172,39 @@ export function Guide({
 }) {
   const pitch = p.note.fingering;
   const next = p.next?.pitch ? p.next.fingering : pitch;
+  const action = visible
+    ? "收起指法提示"
+    : p.independent
+      ? "返回跟练并展开指法提示"
+      : "展开指法提示";
   const changes = fingers.flatMap((name, i) =>
     shapes[pitch]?.[i] !== shapes[next]?.[i]
       ? [name + (shapes[next]?.[i] === "1" ? "盖孔" : "抬起")]
       : [],
   );
   return (
-    <aside className="guide card">
-      <div className="guide-head">
-        <h2>
-          <Hand size={20} />
-          指法提示
-        </h2>
+    <aside className="guide card" aria-label="指法提示">
+      <h2 className="guide-head">
         <button
           type="button"
-          className="icon"
+          className="guide-toggle"
           onClick={toggle}
-          title={visible ? "隐藏指法" : "显示指法"}
+          title={action}
+          aria-label={action}
+          aria-controls="guide-details"
+          aria-expanded={visible}
         >
-          {visible ? <Eye /> : <EyeOff />}
+          <span className="guide-name">
+            <Hand size={20} />
+            {p.independent ? "返回跟练" : "指法提示"}
+          </span>
+          <span className="guide-switch">
+            {visible ? <PanelRightClose /> : <PanelRightOpen />}
+            {visible ? <ChevronUp /> : <ChevronDown />}
+          </span>
         </button>
-      </div>
-      {visible ? (
+      </h2>
+      <div id="guide-details" className="guide-body" inert={!visible} aria-hidden={!visible}>
         <div className="guide-content">
           <div className="pitch">
             <div>
@@ -215,16 +239,7 @@ export function Guide({
                 : "下一音保持指法"}
           </div>
         </div>
-      ) : (
-        <div className="hidden-guide">
-          <EyeOff size={32} />
-          <h3>{p.independent ? "独立复练" : "指法已隐藏"}</h3>
-          <p>{p.independent ? "凭记忆完成换指，练完后标记出错的小节。" : "跟着谱面与节拍练习。"}</p>
-          <button type="button" className="tool" onClick={toggle}>
-            {p.independent ? "返回跟练" : "显示指法"}
-          </button>
-        </div>
-      )}
+      </div>
     </aside>
   );
 }

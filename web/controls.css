@@ -316,11 +316,9 @@ dialog::backdrop {
   .wrap {
     width: 94%;
   }
-  .guide {
-    padding-inline: 17px;
-  }
   .workbench {
-    grid-template-columns: minmax(0, 1fr) 287px;
+    --guide-width: 287px;
+    --guide-padding: 17px;
   }
   .audio-tools span {
     display: none;
@@ -343,7 +341,7 @@ dialog::backdrop {
 }
 @media (max-width: 990px) {
   .workbench {
-    grid-template-columns: minmax(0, 1fr) 260px;
+    --guide-width: 260px;
   }
   .bars {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -432,6 +430,19 @@ dialog::backdrop {
   .guide-head {
     min-height: 35px;
   }
+  .guide-switch svg:first-child {
+    display: none;
+  }
+  .guide-switch svg:last-child {
+    display: block;
+  }
+  .guide-body {
+    flex: none;
+    overflow: hidden;
+  }
+  .guide-body[aria-hidden="true"] {
+    grid-template-rows: 0fr;
+  }
   .guide-content {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -454,14 +465,6 @@ dialog::backdrop {
     margin: 0;
     padding: 6px 0;
     border: none;
-  }
-  .hidden-guide {
-    flex-direction: row;
-    gap: 8px;
-    font-size: 13px;
-  }
-  .hidden-guide p {
-    display: none;
   }
   .player {
     position: relative;
@@ -543,7 +546,15 @@ dialog::backdrop {
   }
   .sheet {
     padding: 0 13px;
-    height: clamp(228px, 100svh - 584px, 427px);
+    height: clamp(195px, 100svh - 606px, 427px);
+  }
+  .workbench[data-folded="true"] .sheet {
+    height: clamp(260px, 100svh - 474px, 559px);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .sheet {
+      transition: height 240ms;
+    }
   }
   .sheet-top {
     min-height: 48px;
