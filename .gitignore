@@ -14,6 +14,11 @@ venv/
 __pycache__/
 *.py[cod]
 .pio/
+.tools/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.tsbuildinfo
 
 # Local editor and operating system files
 .idea/
