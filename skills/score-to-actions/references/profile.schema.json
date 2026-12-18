@@ -1,0 +1,154 @@
+{
+  "$defs": {
+    "Holes": {
+      "additionalProperties": false,
+      "properties": {
+        "LI": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Li",
+          "type": "integer"
+        },
+        "LM": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Lm",
+          "type": "integer"
+        },
+        "LT": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Lt",
+          "type": "integer"
+        },
+        "RI": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Ri",
+          "type": "integer"
+        },
+        "RM": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Rm",
+          "type": "integer"
+        },
+        "RT": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Rt",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "LI",
+        "LM",
+        "LT",
+        "RI",
+        "RM",
+        "RT"
+      ],
+      "title": "Holes",
+      "type": "object"
+    },
+    "TravelTimes": {
+      "additionalProperties": false,
+      "properties": {
+        "LI": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "title": "Li",
+          "type": "integer"
+        },
+        "LM": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "title": "Lm",
+          "type": "integer"
+        },
+        "LT": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "title": "Lt",
+          "type": "integer"
+        },
+        "RI": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "title": "Ri",
+          "type": "integer"
+        },
+        "RM": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "title": "Rm",
+          "type": "integer"
+        },
+        "RT": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000,
+          "title": "Rt",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "LI",
+        "LM",
+        "LT",
+        "RI",
+        "RM",
+        "RT"
+      ],
+      "title": "TravelTimes",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "instrument": {
+      "const": "ocarina6",
+      "title": "Instrument",
+      "type": "string"
+    },
+    "fingeringVersion": {
+      "maxLength": 120,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Fingeringversion",
+      "type": "string"
+    },
+    "calibrationVersion": {
+      "maxLength": 120,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Calibrationversion",
+      "type": "string"
+    },
+    "initialHoles": {
+      "$ref": "#/$defs/Holes"
+    },
+    "moveMs": {
+      "$ref": "#/$defs/TravelTimes"
+    },
+    "pitches": {
+      "minProperties": 1,
+      "patternProperties": {
+        "^(0|[1-9][0-9]?|1[01][0-9]|12[0-7])$": {
+          "$ref": "#/$defs/Holes"
+        }
+      },
+      "title": "Pitches",
+      "type": "object"
+    }
+  },
+  "required": [
+    "instrument",
+    "fingeringVersion",
+    "calibrationVersion",
+    "initialHoles",
+    "moveMs",
+    "pitches"
+  ],
+  "title": "Profile",
+  "type": "object"
+}

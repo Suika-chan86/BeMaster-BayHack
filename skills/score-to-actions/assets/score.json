@@ -1,0 +1,80 @@
+{
+  "schema": "bemaster.score.v1",
+  "scoreId": "finger-01",
+  "title": "换指起步",
+  "source": "BeMaster 原创",
+  "initials": "hzqb",
+  "category": "练习曲",
+  "focus": "换指",
+  "level": 1,
+  "words": null,
+  "key": "C",
+  "meter": "4/4",
+  "bpm": 60,
+  "ppq": 480,
+  "events": [
+    {
+      "id": "n1",
+      "startTick": 0,
+      "durationTick": 480,
+      "degree": 1,
+      "accidental": 0,
+      "octave": 0,
+      "tieToNext": false
+    },
+    {
+      "id": "n2",
+      "startTick": 480,
+      "durationTick": 480,
+      "degree": 2,
+      "accidental": 0,
+      "octave": 0,
+      "tieToNext": false
+    },
+    {
+      "id": "n3",
+      "startTick": 960,
+      "durationTick": 480,
+      "degree": 2,
+      "accidental": 0,
+      "octave": 0,
+      "tieToNext": false
+    },
+    {
+      "id": "n4",
+      "startTick": 1440,
+      "durationTick": 480,
+      "degree": 0,
+      "accidental": 0,
+      "octave": 0,
+      "tieToNext": false
+    },
+    {
+      "id": "n5",
+      "startTick": 1920,
+      "durationTick": 480,
+      "degree": 3,
+      "accidental": 0,
+      "octave": 0,
+      "tieToNext": false
+    },
+    {
+      "id": "n6",
+      "startTick": 2400,
+      "durationTick": 480,
+      "degree": 2,
+      "accidental": 0,
+      "octave": 0,
+      "tieToNext": false
+    },
+    {
+      "id": "n7",
+      "startTick": 2880,
+      "durationTick": 960,
+      "degree": 1,
+      "accidental": 0,
+      "octave": 0,
+      "tieToNext": false
+    }
+  ]
+}

@@ -1,0 +1,340 @@
+{
+  "$defs": {
+    "Action": {
+      "additionalProperties": false,
+      "properties": {
+        "finger": {
+          "enum": [
+            "LI",
+            "LM",
+            "LT",
+            "RI",
+            "RM",
+            "RT"
+          ],
+          "title": "Finger",
+          "type": "string"
+        },
+        "command": {
+          "enum": [
+            "lift",
+            "lower"
+          ],
+          "title": "Command",
+          "type": "string"
+        },
+        "startMs": {
+          "title": "Startms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "finger",
+        "command",
+        "startMs"
+      ],
+      "title": "Action",
+      "type": "object"
+    },
+    "Frame": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Id",
+          "type": "string"
+        },
+        "startTick": {
+          "minimum": 0,
+          "title": "Starttick",
+          "type": "integer"
+        },
+        "durationTick": {
+          "exclusiveMinimum": 0,
+          "title": "Durationtick",
+          "type": "integer"
+        },
+        "degree": {
+          "description": "0 表示休止，1–7 为大调相对音级",
+          "maximum": 7,
+          "minimum": 0,
+          "title": "Degree",
+          "type": "integer"
+        },
+        "accidental": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Accidental",
+          "type": "integer"
+        },
+        "octave": {
+          "default": 0,
+          "maximum": 4,
+          "minimum": -4,
+          "title": "Octave",
+          "type": "integer"
+        },
+        "tieToNext": {
+          "default": false,
+          "title": "Tietonext",
+          "type": "boolean"
+        },
+        "sourceIndex": {
+          "title": "Sourceindex",
+          "type": "integer"
+        },
+        "bar": {
+          "title": "Bar",
+          "type": "integer"
+        },
+        "midi": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Midi"
+        },
+        "attack": {
+          "title": "Attack",
+          "type": "boolean"
+        },
+        "targetMs": {
+          "title": "Targetms",
+          "type": "integer"
+        },
+        "durationMs": {
+          "title": "Durationms",
+          "type": "integer"
+        },
+        "holes": {
+          "$ref": "#/$defs/Holes"
+        },
+        "actions": {
+          "items": {
+            "$ref": "#/$defs/Action"
+          },
+          "title": "Actions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "startTick",
+        "durationTick",
+        "degree",
+        "sourceIndex",
+        "bar",
+        "midi",
+        "attack",
+        "targetMs",
+        "durationMs",
+        "holes",
+        "actions"
+      ],
+      "title": "Frame",
+      "type": "object"
+    },
+    "Holes": {
+      "additionalProperties": false,
+      "properties": {
+        "LI": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Li",
+          "type": "integer"
+        },
+        "LM": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Lm",
+          "type": "integer"
+        },
+        "LT": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Lt",
+          "type": "integer"
+        },
+        "RI": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Ri",
+          "type": "integer"
+        },
+        "RM": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Rm",
+          "type": "integer"
+        },
+        "RT": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Rt",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "LI",
+        "LM",
+        "LT",
+        "RI",
+        "RM",
+        "RT"
+      ],
+      "title": "Holes",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "bemaster.plan.v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "mode": {
+      "const": "simulation",
+      "default": "simulation",
+      "title": "Mode",
+      "type": "string"
+    },
+    "scoreId": {
+      "maxLength": 120,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Scoreid",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 120,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Title",
+      "type": "string"
+    },
+    "instrument": {
+      "const": "ocarina6",
+      "title": "Instrument",
+      "type": "string"
+    },
+    "fingeringVersion": {
+      "maxLength": 120,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Fingeringversion",
+      "type": "string"
+    },
+    "calibrationVersion": {
+      "maxLength": 120,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Calibrationversion",
+      "type": "string"
+    },
+    "ppq": {
+      "const": 480,
+      "default": 480,
+      "title": "Ppq",
+      "type": "integer"
+    },
+    "key": {
+      "enum": [
+        "C",
+        "C#",
+        "Db",
+        "D",
+        "D#",
+        "Eb",
+        "E",
+        "F",
+        "F#",
+        "Gb",
+        "G",
+        "G#",
+        "Ab",
+        "A",
+        "A#",
+        "Bb",
+        "B"
+      ],
+      "title": "Key",
+      "type": "string"
+    },
+    "meter": {
+      "enum": [
+        "2/4",
+        "3/4",
+        "4/4",
+        "6/8"
+      ],
+      "title": "Meter",
+      "type": "string"
+    },
+    "bpm": {
+      "title": "Bpm",
+      "type": "integer"
+    },
+    "speed": {
+      "title": "Speed",
+      "type": "number"
+    },
+    "fromBar": {
+      "title": "Frombar",
+      "type": "integer"
+    },
+    "toBar": {
+      "title": "Tobar",
+      "type": "integer"
+    },
+    "preRollMs": {
+      "title": "Prerollms",
+      "type": "integer"
+    },
+    "durationMs": {
+      "title": "Durationms",
+      "type": "integer"
+    },
+    "events": {
+      "items": {
+        "$ref": "#/$defs/Frame"
+      },
+      "title": "Events",
+      "type": "array"
+    },
+    "diagnostics": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Diagnostics",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema",
+    "scoreId",
+    "title",
+    "instrument",
+    "fingeringVersion",
+    "calibrationVersion",
+    "key",
+    "meter",
+    "bpm",
+    "speed",
+    "fromBar",
+    "toBar",
+    "preRollMs",
+    "durationMs",
+    "events",
+    "diagnostics"
+  ],
+  "title": "Plan",
+  "type": "object"
+}

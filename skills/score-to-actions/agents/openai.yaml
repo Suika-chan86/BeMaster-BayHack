@@ -1,0 +1,4 @@
+interface:
+  display_name: "BeMaster 曲谱转换器"
+  short_description: "将单声部数字简谱编译成六孔陶笛的指法动作与练习时间线"
+  default_prompt: "用 $score-to-actions 转换这份简谱，检查节拍和换指，并导出模拟练习计划。"

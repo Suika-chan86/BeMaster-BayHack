@@ -1,0 +1,192 @@
+{
+  "$defs": {
+    "Event": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Id",
+          "type": "string"
+        },
+        "startTick": {
+          "minimum": 0,
+          "title": "Starttick",
+          "type": "integer"
+        },
+        "durationTick": {
+          "exclusiveMinimum": 0,
+          "title": "Durationtick",
+          "type": "integer"
+        },
+        "degree": {
+          "description": "0 表示休止，1–7 为大调相对音级",
+          "maximum": 7,
+          "minimum": 0,
+          "title": "Degree",
+          "type": "integer"
+        },
+        "accidental": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Accidental",
+          "type": "integer"
+        },
+        "octave": {
+          "default": 0,
+          "maximum": 4,
+          "minimum": -4,
+          "title": "Octave",
+          "type": "integer"
+        },
+        "tieToNext": {
+          "default": false,
+          "title": "Tietonext",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "startTick",
+        "durationTick",
+        "degree"
+      ],
+      "title": "Event",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "bemaster.score.v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "scoreId": {
+      "maxLength": 120,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Scoreid",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 120,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Title",
+      "type": "string"
+    },
+    "source": {
+      "default": "",
+      "title": "Source",
+      "type": "string"
+    },
+    "initials": {
+      "default": "",
+      "title": "Initials",
+      "type": "string"
+    },
+    "category": {
+      "default": "其他",
+      "maxLength": 120,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Category",
+      "type": "string"
+    },
+    "focus": {
+      "default": "",
+      "title": "Focus",
+      "type": "string"
+    },
+    "level": {
+      "default": 1,
+      "maximum": 3,
+      "minimum": 1,
+      "title": "Level",
+      "type": "integer"
+    },
+    "words": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Words"
+    },
+    "key": {
+      "enum": [
+        "C",
+        "C#",
+        "Db",
+        "D",
+        "D#",
+        "Eb",
+        "E",
+        "F",
+        "F#",
+        "Gb",
+        "G",
+        "G#",
+        "Ab",
+        "A",
+        "A#",
+        "Bb",
+        "B"
+      ],
+      "title": "Key",
+      "type": "string"
+    },
+    "meter": {
+      "enum": [
+        "2/4",
+        "3/4",
+        "4/4",
+        "6/8"
+      ],
+      "title": "Meter",
+      "type": "string"
+    },
+    "bpm": {
+      "maximum": 400,
+      "minimum": 1,
+      "title": "Bpm",
+      "type": "integer"
+    },
+    "ppq": {
+      "const": 480,
+      "default": 480,
+      "title": "Ppq",
+      "type": "integer"
+    },
+    "events": {
+      "items": {
+        "$ref": "#/$defs/Event"
+      },
+      "maxItems": 20000,
+      "minItems": 1,
+      "title": "Events",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema",
+    "scoreId",
+    "title",
+    "key",
+    "meter",
+    "bpm",
+    "events"
+  ],
+  "title": "Score",
+  "type": "object"
+}
