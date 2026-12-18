@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { fingers, shapes } from "./music";
+import { ThemeArt } from "./ThemeArt";
 
 export function Brand() {
   return (
@@ -19,14 +20,69 @@ export function Brand() {
   );
 }
 
+const covers: Record<string, string[]> = {
+  star: ["#143b4c", "#487c81", "#a6d2bc"],
+  spring: ["#da7498", "#fac2bd", "#ffedce"],
+  river: ["#5078c8", "#86c9ee", "#fbf9dc"],
+  dance: ["#53498f", "#b794cd", "#edc99e"],
+  tiger: ["#ce583b", "#ff9d51", "#ffe39c"],
+  sunset: ["#9b567d", "#e6856f", "#ffd890"],
+};
+const illustrations: Record<string, string> = { joy: "气息", bridge: "换指", scales: "入门" };
+
 export function Cover({ song }: { song: string }) {
   const id = useId();
-  const colors =
-    song === "star"
-      ? ["#143b4c", "#487c81", "#a6d2bc"]
-      : song === "joy"
-        ? ["#b35437", "#ef9150", "#ffdc96"]
-        : ["#566f86", "#9ab7ae", "#f7dfac"];
+  const theme = illustrations[song];
+  if (theme)
+    return (
+      <svg viewBox="0 0 136 136" className="cover" aria-hidden="true">
+        <rect
+          width="136"
+          height="136"
+          fill={theme === "入门" ? "#b4e7d7" : theme === "气息" ? "#ffd7a9" : "#c0c4eb"}
+        />
+        <g transform="translate(-52 0)">
+          <svg width="200" height="136" aria-hidden="true">
+            <ThemeArt theme={theme} />
+          </svg>
+        </g>
+      </svg>
+    );
+  if (song === "mary" || song === "bee")
+    return (
+      <svg viewBox="0 0 100 100" className="cover" aria-hidden="true">
+        <rect width="100" height="100" fill={song === "mary" ? "#acd9c2" : "#ffe19a"} />
+        <path d="M0 65Q50 45 100 73V100H0Z" fill={song === "mary" ? "#6ab18e" : "#ecae52"} />
+        <path d="M0 90Q50 68 100 67V100H0Z" fill={song === "mary" ? "#3d8e7a" : "#e78b3b"} />
+        {song === "mary" ? (
+          <g>
+            <path d="M38 77V89M55 77V89" stroke="#403f3a" strokeWidth="7" strokeLinecap="round" />
+            <path
+              fill="#fffcef"
+              d="M17 48Q10 26 32 25Q43 6 60 22Q85 19 79 45Q94 65 70 72Q55 93 39 78Q12 86 16 65Q2 57 17 48"
+            />
+            <path
+              fill="#494840"
+              d="M50 37Q32 28 31 44Q32 55 46 48Q41 71 61 70Q81 70 77 48Q89 53 91 45Q91 32 73 38Q63 48 50 37"
+            />
+            <circle cx="54" cy="53" r="2.5" fill="white" />
+            <circle cx="69" cy="53" r="2.5" fill="white" />
+          </g>
+        ) : (
+          <g transform="rotate(-18 50 50)">
+            <ellipse cx="41" cy="31" rx="14" ry="20" fill="#fffdf4" />
+            <ellipse cx="60" cy="33" rx="12" ry="18" fill="#fffae2" />
+            <rect x="16" y="34" width="70" height="45" rx="23" fill="#69402d" />
+            <path d="M34 35Q25 58 34 78H45Q36 57 45 34" fill="#ffc344" />
+            <ellipse cx="68" cy="56" rx="21" ry="22" fill="#ffc344" />
+            <circle cx="65" cy="53" r="3.5" fill="#583828" />
+            <circle cx="82" cy="53" r="3.5" fill="#583828" />
+            <path stroke="#69402d" strokeWidth="2" fill="none" d="M69 61q5 6 9 0" />
+          </g>
+        )}
+      </svg>
+    );
+  const colors = covers[song] ?? ["#566f86", "#9ab7ae", "#f7dfac"];
   return (
     <svg viewBox="0 0 100 100" className="cover" aria-hidden="true">
       <defs>

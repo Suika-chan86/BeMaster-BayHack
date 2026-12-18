@@ -26,7 +26,7 @@ npm.cmd run build
 .\.venv\Scripts\python.exe -m uvicorn bemaster.app:app --host 127.0.0.1 --port 8000
 ```
 
-打开 [练习室](http://127.0.0.1:8000/)。点击《小星星》第 1 小节第 2 拍，检查下一个音是否为 5 Sol，再按播放，观察高亮、声音和换指。用「选段循环」只练第 2 小节，确认长音延续两拍且能回到该小节第一拍。
+打开 [首页](http://127.0.0.1:8000/)，搜索 `xxx`，试听《小星星》，点击曲名进入练习室。点击第 1 小节第 2 拍，检查下一个音是否为 5 Sol，再按播放，观察高亮、声音和换指。用「选段循环」只练第 2 小节，确认长音延续两拍且能回到该小节第一拍。
 
 独立检查 Python 通信时，打开 [联调自检](http://127.0.0.1:8000/?check) 并点击「开始检查」。预期先全盖，再仅右食指开孔，点击「重新检查」可以复现。要确认服务本身是否启动，访问 [健康检查](http://127.0.0.1:8000/api/health)，应看到 `simulation`。
 
@@ -36,13 +36,28 @@ npm.cmd run build
 
 | 修改目标 | 入口 |
 |---|---|
-| 曲目、示例指法、参考音调度 | [music.ts](../web/music.ts) |
+| 首页、检索、试听和练习专题 | [Home.tsx](../web/Home.tsx)、[home.css](../web/home.css) |
+| 曲目源文件、示例指法、参考音调度 | [repertoire.json](../scores/repertoire.json)、[simulation.json](../bemaster/score/simulation.json)、[music.ts](../web/music.ts) |
 | 播放状态、定位、循环、练习记录 | [usePractice.ts](../web/usePractice.ts) |
 | 谱面高亮、换指提示、陶笛图 | [Score.tsx](../web/Score.tsx)、[Art.tsx](../web/Art.tsx) |
 | 播放栏、设置和曲谱库 | [Player.tsx](../web/Player.tsx)、[Panels.tsx](../web/Panels.tsx) |
 | 页面布局和窄屏适配 | [style.css](../web/style.css)、[controls.css](../web/controls.css) |
 
 现有练习谱每小节四拍，一位数字表示一拍，`-` 将前音延长一拍。暂时只支持整拍示例。后续接入上位机时，需要按正式计划的事件时长、版本及回执渲染，避免浏览器和上位机各自维护独立播放进度。
+
+## 维护曲库
+
+网页构建时读取已提交的 `web/catalog.json`，打开网页无需启动数据库。按[曲谱生产 Skill](../skills/score-to-actions/SKILL.md)准备本地原谱。日常导入只更新本机的 `data/bemaster.sqlite3`。更新团队曲库时先核对来源，将共享曲目写入 `scores/repertoire.json`。用一份临时数据库生成网页清单，避免带入私人曲谱。
+
+```powershell
+$db = "build/repertoire-$([guid]::NewGuid()).sqlite3"
+.\.venv\Scripts\python.exe -X utf8 -m bemaster.score --db $db import scores/repertoire.json
+.\.venv\Scripts\python.exe -X utf8 -m bemaster.score --db $db catalog
+.\.venv\Scripts\python.exe -m pytest -q
+npm.cmd run check
+```
+
+确认导入没有报错、导出的 skipped 为空，且曲谱与网站清单一致再提交。若需更新 Schema，执行 `.\.venv\Scripts\python.exe -m bemaster.score schemas skills/score-to-actions/references`。
 
 ## 发布静态练习室
 

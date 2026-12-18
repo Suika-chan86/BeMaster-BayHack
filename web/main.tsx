@@ -6,6 +6,7 @@ import {
   Headphones,
   Heart,
   History,
+  House,
   Settings,
   Unplug,
 } from "lucide-react";
@@ -13,6 +14,7 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Brand, Cover } from "./Art";
 import { Diagnostics } from "./Diagnostics";
+import { Home } from "./Home";
 import { Panels } from "./Panels";
 import { Player } from "./Player";
 import { type Display, Guide, type Panel, Score } from "./Score";
@@ -20,11 +22,29 @@ import { useLocal, usePractice } from "./usePractice";
 import "./style.css";
 import "./controls.css";
 import "./diagnostics.css";
+import "./home.css";
 
 function Studio() {
   const p = usePractice();
   const [panel, setPanel] = useState<Panel | null>(null);
   const [full, focus] = useState(false);
+  const [page, setPage] = useState(location.hash);
+  const practice = page === "#practice";
+  useEffect(() => {
+    function navigate() {
+      p.pause();
+      focus(false);
+      setPanel(null);
+      setPage(location.hash);
+    }
+    window.addEventListener("hashchange", navigate);
+    return () => window.removeEventListener("hashchange", navigate);
+  }, [p.pause]);
+  useEffect(() => {
+    document.title = practice ? "BeMaster · 陶笛练习室" : "BeMaster · 六孔陶笛曲谱";
+    if (page === "#library") document.getElementById("library")?.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [page, practice]);
   const [display, setDisplay] = useLocal<Display>("display", {
     follow: true,
     labels: true,
@@ -34,6 +54,9 @@ function Studio() {
   });
   const [liked, like] = useLocal<string[]>("liked", []);
   const saved = liked.includes(p.song.id);
+  function favorite(id: string) {
+    like((list) => (list.includes(id) ? list.filter((key) => key !== id) : [...list, id]));
+  }
   function open(type: Panel) {
     if (!["display", "sound", "settings"].includes(type)) p.pause();
     setPanel(type);
@@ -43,7 +66,7 @@ function Studio() {
   }
   useEffect(() => {
     function shortcuts(e: KeyboardEvent) {
-      if (panel || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!practice || panel || e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === "Escape") focus(false);
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
       if (
@@ -63,15 +86,41 @@ function Studio() {
     <div className={full ? "studio focus" : "studio"}>
       <header className="masthead">
         <div className="wrap mast-inner">
-          <div className="logo">
+          <a className="logo" href="#home">
             <Brand />
             BeMaster
-          </div>
+          </a>
           <nav>
             <button
               type="button"
-              aria-current="page"
+              aria-current={!practice && page !== "#library" ? "page" : undefined}
               onClick={() => {
+                location.hash = "home";
+                window.scrollTo(0, 0);
+              }}
+            >
+              <House />
+              首页
+            </button>
+            <button
+              type="button"
+              aria-current={page === "#library" ? "page" : undefined}
+              onClick={() => {
+                location.hash = "library";
+                document.getElementById("library")?.scrollIntoView({ behavior: "smooth" });
+              }}
+            >
+              <BookOpen />
+              曲谱库
+            </button>
+            <button
+              type="button"
+              aria-current={practice ? "page" : undefined}
+              onClick={() => {
+                if (!practice) {
+                  location.hash = "practice";
+                  return;
+                }
                 document
                   .querySelector('.beat[aria-current="true"]')
                   ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -79,10 +128,6 @@ function Studio() {
             >
               <AudioLines />
               练习室
-            </button>
-            <button type="button" onClick={() => open("library")}>
-              <BookOpen />
-              曲谱库
             </button>
             <button type="button" onClick={() => open("history")}>
               <History />
@@ -106,81 +151,92 @@ function Studio() {
           </div>
         </div>
       </header>
-      <main className="wrap workspace">
-        <div className="song">
-          <button type="button" className="art" title="切换曲谱" onClick={() => open("library")}>
-            <Cover song={p.song.id} />
-          </button>
-          <div className="song-info">
-            <div>
-              <h1>{p.song.title}</h1>
+      {!practice ? (
+        <Home
+          p={p}
+          liked={liked}
+          favorite={favorite}
+          modal={!!panel}
+          start={(id) => {
+            if (id !== p.song.id || p.beat >= p.length) p.selectSong(id);
+            location.hash = "practice";
+          }}
+        />
+      ) : (
+        <main className="wrap workspace">
+          <div className="song">
+            <button type="button" className="art" title="切换曲谱" onClick={() => open("library")}>
+              <Cover song={p.song.id} />
+            </button>
+            <div className="song-info">
+              <div>
+                <h1>{p.song.title}</h1>
+                <button
+                  type="button"
+                  className="icon like"
+                  title={saved ? "取消收藏" : "收藏曲谱"}
+                  aria-pressed={saved}
+                  onClick={() => favorite(p.song.id)}
+                >
+                  <Heart fill={saved ? "currentColor" : "none"} />
+                </button>
+              </div>
+              <p>
+                {p.song.source}
+                <i />
+                六孔陶笛
+                <i />
+                {p.song.bars.length} 小节
+              </p>
+            </div>
+            <div className="modes">
               <button
                 type="button"
-                className="icon like"
-                title={saved ? "取消收藏" : "收藏曲谱"}
-                aria-pressed={saved}
-                onClick={() =>
-                  like(saved ? liked.filter((k) => k !== p.song.id) : [...liked, p.song.id])
-                }
+                aria-pressed={!p.independent}
+                onClick={() => {
+                  if (p.independent) p.mode(false);
+                }}
               >
-                <Heart fill={saved ? "currentColor" : "none"} />
+                <Headphones />
+                跟随练习
+              </button>
+              <button
+                type="button"
+                aria-pressed={p.independent}
+                onClick={() => {
+                  if (!p.independent) p.mode(true);
+                }}
+              >
+                <GraduationCap />
+                独立复练
               </button>
             </div>
-            <p>
-              {p.song.source}
-              <i />
-              六孔陶笛
-              <i />
-              {p.song.bars.length} 小节
-            </p>
           </div>
-          <div className="modes">
-            <button
-              type="button"
-              aria-pressed={!p.independent}
-              onClick={() => {
-                if (p.independent) p.mode(false);
-              }}
-            >
-              <Headphones />
-              跟随练习
-            </button>
-            <button
-              type="button"
-              aria-pressed={p.independent}
-              onClick={() => {
-                if (!p.independent) p.mode(true);
-              }}
-            >
-              <GraduationCap />
-              独立复练
-            </button>
-          </div>
-        </div>
-        {full && (
-          <div className="focus-title">
-            <strong>{p.song.title}</strong>
-            <span>
-              <Unplug size={15} /> 模拟模式
-            </span>
-          </div>
-        )}
-        <div className="workbench">
-          <Score p={p} display={display} open={open} full={full} onFull={() => focus(!full)} />
-          {!full && (
-            <Guide
-              p={p}
-              visible={display.hints && !p.independent}
-              toggle={() => {
-                if (p.independent) p.mode(false);
-                save({ hints: !display.hints || p.independent });
-              }}
-            />
+          {full && (
+            <div className="focus-title">
+              <strong>{p.song.title}</strong>
+              <span>
+                <Unplug size={15} /> 模拟模式
+              </span>
+            </div>
           )}
-        </div>
-        {p.message && <p role="alert">{p.message}</p>}
-        <Player p={p} open={open} />
-      </main>
+          <div className="workbench">
+            <Score p={p} display={display} open={open} full={full} onFull={() => focus(!full)} />
+            {!full && (
+              <Guide
+                p={p}
+                visible={display.hints && !p.independent}
+                toggle={() => {
+                  if (p.independent) p.mode(false);
+                  save({ hints: !display.hints || p.independent });
+                }}
+              />
+            )}
+          </div>
+          {p.message && <p role="alert">{p.message}</p>}
+          <Player p={p} open={open} />
+        </main>
+      )}
       {panel && (
         <Panels
           panel={panel}
