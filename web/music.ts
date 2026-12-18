@@ -1,17 +1,18 @@
+import profile from "../bemaster/score/simulation.json";
+import catalog from "./catalog.json";
+
 export const solfege = ["休", "Do", "Re", "Mi", "Fa", "Sol", "La", "Si"];
 const frequencies = [0, 261.626, 293.665, 329.628, 349.228, 391.995, 440, 493.883];
 
 // 演奏者视角，左中、左食、右食、右中、左拇、右拇。仅供模拟，待实物校准。
 export const fingers = ["左手中指", "左手食指", "右手食指", "右手中指", "左手拇指", "右手拇指"];
+const order = ["LM", "LI", "RI", "RM", "LT", "RT"] as const;
+const shape = (holes: typeof profile.initialHoles) => order.map((key) => holes[key]).join("");
 export const shapes = [
-  "111111",
-  "111111",
-  "110111",
-  "111011",
-  "110011",
-  "011011",
-  "010011",
-  "001011",
+  shape(profile.initialHoles),
+  ...(["60", "62", "64", "65", "67", "69", "71"] as const).map((pitch) =>
+    shape(profile.pitches[pitch]),
+  ),
 ];
 
 export type Song = {
@@ -21,77 +22,22 @@ export type Song = {
   tempo: number;
   bars: string[];
   words?: string[];
+  initials: string;
+  category: string;
+  level: number;
+  focus: string;
 };
 
-export const songs: [Song, ...Song[]] = [
-  {
-    id: "star",
-    title: "小星星",
-    source: "法国民谣",
-    tempo: 80,
-    bars: [
-      "1155",
-      "665-",
-      "4433",
-      "221-",
-      "5544",
-      "332-",
-      "5544",
-      "332-",
-      "1155",
-      "665-",
-      "4433",
-      "221-",
-    ],
-    words: [
-      "一闪一闪",
-      "亮晶晶",
-      "满天都是",
-      "小星星",
-      "晚风轻轻",
-      "吹过来",
-      "摇着月亮",
-      "入梦乡",
-      "一闪一闪",
-      "亮晶晶",
-      "满天都是",
-      "小星星",
-    ],
-  },
-  {
-    id: "joy",
-    title: "欢乐颂",
-    source: "贝多芬 · 简编",
-    tempo: 96,
-    bars: [
-      "3345",
-      "5432",
-      "1123",
-      "322-",
-      "3345",
-      "5432",
-      "1123",
-      "211-",
-      "2231",
-      "2343",
-      "1234",
-      "321-",
-      "3345",
-      "5432",
-      "1123",
-      "211-",
-    ],
-  },
-  {
-    id: "mary",
-    title: "玛丽有只小羊羔",
-    source: "美国童谣",
-    tempo: 88,
-    bars: ["3212", "333-", "222-", "355-", "3212", "3333", "2232", "1---"],
-  },
-];
+if (!catalog.length) throw new Error("练习曲库为空");
+export const songs = catalog as [Song, ...Song[]];
 
-export type Note = { pitch: number; start: number; beats: number; lyric?: string };
+export type Note = {
+  pitch: number;
+  fingering: number;
+  start: number;
+  beats: number;
+  lyric?: string;
+};
 
 export function readScore(song: Song): Note[] {
   const notes: Note[] = [];
@@ -102,6 +48,7 @@ export function readScore(song: Song): Note[] {
       else
         notes.push({
           pitch: Number(symbol),
+          fingering: Number(symbol) || previous?.fingering || 0,
           start: bar * 4 + beat,
           beats: 1,
           lyric: song.words?.[bar]?.[beat],

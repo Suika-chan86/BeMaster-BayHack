@@ -157,8 +157,8 @@ export function Guide({
   visible: boolean;
   toggle: () => void;
 }) {
-  const pitch = p.note.pitch;
-  const next = p.next?.pitch ?? pitch;
+  const pitch = p.note.fingering;
+  const next = p.next?.pitch ? p.next.fingering : pitch;
   const changes = fingers.flatMap((name, i) =>
     shapes[pitch]?.[i] !== shapes[next]?.[i]
       ? [name + (shapes[next]?.[i] === "1" ? "盖孔" : "抬起")]
@@ -184,12 +184,12 @@ export function Guide({
         <div className="guide-content">
           <div className="pitch">
             <div>
-              <strong>{pitch}</strong>
-              <b>{solfege[pitch]}</b>
+              <strong>{p.note.pitch}</strong>
+              <b>{solfege[p.note.pitch]}</b>
             </div>
             <ArrowRight size={18} />
             <span>
-              下一音 <b>{p.next ? `${next} ${solfege[next]}` : "结束"}</b>
+              下一音 <b>{p.next ? `${p.next.pitch} ${solfege[p.next.pitch]}` : "结束"}</b>
             </span>
           </div>
           <Diagram pitch={pitch} next={next} />

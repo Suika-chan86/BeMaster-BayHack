@@ -35,7 +35,10 @@ export function usePractice() {
   const song = songs.find((s) => s.id === id) ?? songs[0];
   const notes = useMemo(() => readScore(song), [song]);
   const length = song.bars.length * 4;
-  const [beat, setBeat] = useState(0);
+  const [bookmark, saveBookmark] = useLocal("bookmark", { id: "", beat: 0 });
+  const [beat, setBeat] = useState(() =>
+    bookmark.id === song.id && bookmark.beat > 0 && bookmark.beat < length ? bookmark.beat : 0,
+  );
   const [bpm, setBpm] = useState(song.tempo);
   const [rate, setRate] = useState(1);
   const [running, setRunning] = useState(false);
@@ -54,7 +57,7 @@ export function usePractice() {
   const audio = useRef<AudioContext | null>(null);
   const revision = useRef(0);
   const current = notes.findLastIndex((n) => n.start <= beat);
-  const note = notes[current] ?? { start: 0, pitch: 0, beats: 1 };
+  const note = notes[current] ?? { start: 0, pitch: 0, fingering: 0, beats: 1 };
   const bar = Math.min(Math.floor(beat / 4) + 1, song.bars.length);
   const end = loop?.to ?? length;
   const begin = loop?.from ?? 0;
@@ -65,6 +68,11 @@ export function usePractice() {
         : undefined
       : notes[current + 1];
   const tempo = bpm * rate;
+  // Save note boundaries only. Playback updates the cursor on every animation frame.
+  const cursor = beat >= length ? 0 : note.start;
+  useEffect(() => {
+    saveBookmark({ id: song.id, beat: cursor });
+  }, [cursor, song.id, saveBookmark]);
 
   const pause = useCallback(() => {
     revision.current++;
