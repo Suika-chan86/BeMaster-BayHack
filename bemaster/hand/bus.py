@@ -27,6 +27,10 @@ def _word(raw: bytes, index: int) -> int:
     return int.from_bytes(raw[index : index + 2], "little")
 
 
+def _still(raw: bytes) -> bool:
+    return not _word(raw, 58) and not raw[66]
+
+
 @dataclass(frozen=True)
 class Axis:
     id: int
@@ -36,6 +40,7 @@ class Axis:
     torque_pct: int
     speed_pct: int
     acc_pct: int
+    tolerance: int = 4
 
     def __post_init__(self):
         _require(all(type(v) is int for v in vars(self).values()), "舵机参数须为整数")
@@ -47,6 +52,7 @@ class Axis:
             all(1 <= v <= 90 for v in (self.torque_pct, self.speed_pct, self.acc_pct)),
             f"ID {self.id} 输出、速度和加速度须在 1–90% 内",
         )
+        _require(1 <= self.tolerance <= 16, f"ID {self.id} 容差须在 1–16 步内")
 
 
 @dataclass(frozen=True)
@@ -70,13 +76,36 @@ def _drive(axis: Axis, cfg: bytes, old_cap: int) -> _Drive:
     _require(_word(cfg, 9) <= axis.low <= axis.high <= _word(cfg, 11), f"ID {i} 标定越过硬件限位")
     # 0 is a special maximum, never round small requests down to zero.
     cap = old_cap * axis.torque_pct // 100
-    speed = cfg[82] * (cfg[84] * axis.speed_pct // 100)
+    speed = cfg[82] * cfg[84] * axis.speed_pct // 100
     acc = cfg[85] * axis.acc_pct // 100
     _require(
-        cap > 0 and min(cap, 80) >= cfg[24] and acc > 0 and speed >= cfg[82] * cfg[83],
-        f"ID {i} 参数低于硬件下限",
+        cap > 0 and min(cap, 80) >= cfg[24] and acc > 0 and min(150, speed) >= cfg[82] * cfg[83],
+        f"ID {i} 预置或运行参数低于硬件下限",
     )
     return _Drive(axis, cap, speed, acc)
+
+
+class _Travel:
+    """Measure progress from encoder samples, never from a command ACK or poll count."""
+
+    def __init__(self, start: int, goal: int, now: float):
+        self.goal = goal
+        self.low, self.high = sorted((start, goal))
+        self.best = self.checkpoint = abs(goal - start)
+        self.last_progress = now
+
+    def check(self, axis: Axis, position: int, now: float, loaded_for: float) -> None:
+        error = abs(position - self.goal)
+        _require(
+            self.low - 32 <= position <= self.high + 32 and error <= self.best + 32,
+            f"ID {axis.id} 反向移动或偏离预期路径",
+        )
+        self.best = min(self.best, error)
+        if error <= axis.tolerance or error <= self.checkpoint - 4:
+            self.checkpoint, self.last_progress = error, now
+        stalled = now - self.last_progress
+        _require(stalled < 0.12 or loaded_for < 0.10, f"ID {axis.id} 高输出但未向目标前进")
+        _require(stalled < 0.38, f"ID {axis.id} 位置无进展，请检查卡阻")
 
 
 class Bus:
@@ -97,6 +126,9 @@ class Bus:
         self._original: dict[int, bytes] = {}
         self._commands: dict[int, bytes] = {}
         self._loaded: dict[int, float] = {}
+        self._positions: dict[int, int] = {}
+        self._travel: dict[int, _Travel] = {}
+        self.settled: set[int] = set()
         self._ready = False
         self._used = False
         self._guard: Callable[[], None] = lambda: None
@@ -144,7 +176,7 @@ class Bus:
         _require(_word(cfg, 9) <= _word(r, 56) <= _word(cfg, 11), f"ID {i} 超出硬件限位")
         _require(0 < _word(r, 48) <= _word(cfg, 16) <= 1000, f"ID {i} 扭矩限制异常")
         if idle:
-            _require(not r[40] and not _word(r, 58) and not r[66], f"ID {i} 未静止或未卸力")
+            _require(not r[40] and _still(r), f"ID {i} 未静止或未卸力")
         return r
 
     def inspect(self) -> dict[int, int]:
@@ -197,7 +229,8 @@ class Bus:
                 r = self._sample(i, idle=True)
                 position = _word(r, 56)
                 _require(
-                    abs(position - previous[i]) <= 2 and abs(position - a.home) <= 4,
+                    abs(position - previous[i]) <= 2
+                    and abs(position - a.home) <= min(4, a.tolerance),
                     f"ID {i} 起点不稳定或未处在标定初始位",
                 )
                 drive = _drive(a, self._cfg[i], _word(r, 48))
@@ -221,26 +254,41 @@ class Bus:
 
             # Some firmware enables torque as soon as the target is written.
             guard()
+            deadline = time.monotonic() + 0.75
             self._sync(41, self._commands)
             enable = {}
             for i in IDS:
                 r = self._verify(i, soft[i], preset=True)
                 if r[40] == 0:
+                    _require(self._at_start(i, r), f"ID {i} 上力前位置改变")
                     enable[i] = b"\x01"
+            _require(time.monotonic() < deadline, "预置超时")
             if enable:
                 guard()
                 self._sync(40, enable)
-            for _ in range(2):
+            # Allow a brief start transient only under the reduced duty cap.
+            stable = 0
+            while stable < 3:
                 time.sleep(0.02)
+                stopped = True
                 for i in IDS:
                     r = self._verify(i, soft[i], preset=True)
                     _require(r[40] == 1, f"ID {i} 未能确认上力")
+                    stopped = stopped and self._at_start(i, r)
+                    _require(time.monotonic() < deadline, "预置未在限时内稳定")
+                stable = stable + 1 if stopped else 0
             guard()
             self._sync(48, {i: pack("<H", v) for i, v in caps.items()})
             for i in IDS:
                 r = self._verify(i, caps[i], preset=True)
-                _require(r[40] == 1, f"ID {i} 上力状态异常")
+                _require(r[40] == 1 and self._at_start(i, r), f"ID {i} 上力状态异常")
+                self._positions[i] = _word(r, 56)
+                self._travel[i] = _Travel(self._positions[i], _word(r, 42), time.monotonic())
             self._ready = True
+
+    def _at_start(self, i: int, r: bytes) -> bool:
+        tolerance = min(4, self._drives[i].axis.tolerance)
+        return _still(r) and abs(_word(r, 56) - _word(r, 42)) <= tolerance
 
     def _verify(self, i: int, cap: int, *, preset: bool = False) -> bytes:
         r = self._sample(i)
@@ -251,25 +299,24 @@ class Bus:
         load = _word(r, 60) & 1023
         if preset:
             _require(
-                r[40] in (0, 1)
-                and abs(position - _word(r, 42)) <= 4
-                and not r[66]
-                and not _word(r, 58)
-                and load < 112,
+                r[40] in (0, 1) and abs(position - _word(r, 42)) <= 24 and load < 112,
                 f"ID {i} 预置失稳",
             )
         else:
             _require(r[40] == 1, f"ID {i} 运行时已卸力")
             cfg = self._cfg[i]
+            now = time.monotonic()
+            loaded_for = 0.0
             # Register 60 is output duty, not measured finger force.
             if load >= min(800, cfg[36] * 10, cap):
-                now = time.monotonic()
+                loaded_for = now - self._loaded.setdefault(i, now)
                 _require(
-                    now - self._loaded.setdefault(i, now) < min(0.2, cfg[35] * 0.01),
+                    loaded_for < min(0.2, cfg[35] * 0.01),
                     f"ID {i} 持续高输出，请检查阻力",
                 )
             else:
                 self._loaded.pop(i, None)
+            self._travel[i].check(axis, position, now, loaded_for)
         return r
 
     def move(self, targets: dict[int, int]) -> None:
@@ -281,17 +328,27 @@ class Bus:
             if targets:
                 commands = {i: self._drives[i].goal(pos) for i, pos in targets.items()}
                 self._guard()
+                start = time.monotonic()
                 self._sync(41, commands)
+                self.settled.difference_update(targets)
+                for i, goal in targets.items():
+                    if self._travel[i].goal != goal:
+                        self._travel[i] = _Travel(self._positions[i], goal, start)
                 self._commands.update(commands)
 
     def feedback(self) -> dict[int, int]:
+        """Also publish stationary IDs from this scan. Check goal tolerance separately."""
         with self._protected():
             _require(self._ready, "未预置或已停机")
-            return {i: _word(self._verify(i, self._drives[i].cap), 56) for i in IDS}
+            samples = {i: self._verify(i, self._drives[i].cap) for i in IDS}
+            self.settled = {i for i, r in samples.items() if _still(r)}
+            self._positions = {i: _word(r, 56) for i, r in samples.items()}
+            return self._positions.copy()
 
     def release(self) -> None:
         """Disable all before reading any confirmation. Never restore caps under load."""
         self._ready = False
+        self.settled.clear()
         if not self._original:
             return
         pending = set(IDS)

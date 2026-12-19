@@ -6,9 +6,11 @@ from fastapi.staticfiles import StaticFiles
 
 from .coach import router as coach
 from .diagnostics import FRAMES, check_loopback
+from .hand.api import router as hand
 
 app = FastAPI(title="BeMaster")
 app.include_router(coach)
+app.include_router(hand)
 
 
 @app.get("/api/health")

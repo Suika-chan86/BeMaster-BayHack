@@ -32,6 +32,8 @@ class Joint(Data):
     def travel(self) -> Self:
         if self.home not in (self.down, self.up) or not self.cw:
             raise ValueError(f"M{self.id} 须标明顺时针符号和起点对应的端点")
+        if self.id in (3, 4) and self.home != self.down:
+            raise ValueError(f"M{self.id} 初始位须为托持位")
         span = abs(self.up - self.down)
         # R17 ServoLab bench travel ceilings, in encoder steps (45°, 18°, 15°).
         if not 2 * self.tolerance < span <= {5: 204, 6: 170}.get(self.id, 512):

@@ -27,3 +27,4 @@ __pycache__/
 Thumbs.db
 *.log
 data/*.sqlite3*
+data/right-hand.json

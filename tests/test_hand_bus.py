@@ -1,5 +1,6 @@
 """Wire-level CP210x double. No serial devices are enumerated or opened."""
 
+from dataclasses import replace
 from struct import pack
 from types import SimpleNamespace
 
@@ -237,3 +238,113 @@ def test_disconnect_attempts_release_on_all_without_restoring_caps(hand, axes, w
     assert wire.closed
     assert all(not wire.memory[i][40] for i in range(2, 7))
     assert wire.writes[-1] == (40, dict.fromkeys(range(1, 7), b"\0"))
+
+
+def test_percentage_uses_raw_speed_without_early_rounding(hand, axes, wire):
+    axes[0] = replace(axes[0], speed_pct=1)
+    hand.prepare(axes, lambda: None)
+    expected = pack("<H", 80)
+    assert wire.writes[1][1][1][-2:] == expected
+    hand.move({1: 1060})
+    assert wire.writes[-1][1][1][-2:] == expected
+    hand.close()
+
+
+def test_reject_device_requiring_excessive_preset_speed(hand, axes, wire):
+    wire.memory[2][83] = 4
+    with pytest.raises(ValueError, match="下限"):
+        hand.prepare(axes, lambda: None)
+    assert not wire.writes
+
+
+def test_short_auto_enable_transient_under_reduced_cap(hand, axes, wire):
+    reads = 0
+
+    def guard():
+        nonlocal reads
+        if len(wire.writes) in (2, 3):
+            assert wire.memory[1][48:50] == pack("<H", 80)
+            # Simulate automatic enable and a short transient for one axis.
+            wire.memory[1][66] = int(reads < 10)
+            reads += 1
+
+    hand.prepare(axes, guard)
+    assert reads >= 10 + 3 * 6
+    assert wire.memory[1][48:50] == pack("<H", 900)
+    hand.close()
+
+
+def test_preset_timeout_never_raises_cap_while_enabled(hand, axes, wire):
+    now = 1.0
+    bus.time.monotonic = lambda: now
+
+    def guard():
+        nonlocal now
+        now += 0.005
+        if len(wire.writes) >= 2:
+            wire.memory[1][66] = 1
+
+    with pytest.raises(ValueError, match="限时"):
+        hand.prepare(axes, guard)
+    assert [addr for addr, _ in wire.writes] == [48, 41, 40, 40, 48]
+    assert all(not r[40] for r in wire.memory.values())
+
+
+@pytest.mark.parametrize("speed,moving", [(0, 1), (600, 0), (0x8001, 1)])
+def test_settled_requires_both_speed_and_motion_flag_clear(hand, axes, wire, speed, moving):
+    hand.prepare(axes, lambda: None)
+    hand.feedback()
+    assert hand.settled == set(bus.IDS)
+    hand.move({2: 1111})
+    assert 2 not in hand.settled
+    wire.memory[2][58:60] = pack("<H", speed)
+    wire.memory[2][66] = moving
+    assert hand.feedback()[2] == 1111
+    assert hand.settled == {1, 3, 4, 5, 6}
+    wire.memory[2][58:60] = bytes(2)
+    wire.memory[2][66] = 0
+    hand.feedback()
+    assert 2 in hand.settled
+    hand.close()
+    assert not hand.settled
+
+
+@pytest.mark.parametrize("first,second", [(1080, 1045), (1080, 1160)])
+def test_reversal_or_overshoot_inside_soft_limits_faults(hand, axes, wire, first, second):
+    hand.prepare(axes, lambda: None)
+    hand.move({2: 1120})
+    wire.memory[2][56:58] = pack("<H", first)
+    hand.feedback()
+    wire.memory[2][56:58] = pack("<H", second)
+    with pytest.raises(ValueError, match="反向"):
+        hand.feedback()
+    assert all(not r[40] for r in wire.memory.values())
+
+
+@pytest.mark.parametrize("duty,seconds,message", [(100, 0.39, "无进展"), (850, 0.13, "未向目标")])
+def test_stall_timeout_not_reset_by_same_goal(hand, axes, wire, duty, seconds, message):
+    hand.prepare(axes, lambda: None)
+    hand.move({2: 1120})
+    wire.memory[2][56:58] = pack("<H", 1002)
+    wire.memory[2][60:62] = pack("<H", duty)
+    hand.feedback()
+    bus.time.monotonic = lambda: 1.0 + seconds
+    hand.move({2: 1120})
+    wire.memory[2][56:58] = pack("<H", 1003)
+    with pytest.raises(ValueError, match=message):
+        hand.feedback()
+    assert all(not r[40] for r in wire.memory.values())
+    assert not hand.settled
+
+
+def test_slow_progress_and_holding_inside_configured_tolerance(hand, axes, wire):
+    axes[1] = replace(axes[1], tolerance=8)
+    hand.prepare(axes, lambda: None)
+    hand.move({2: 1120})
+    now = 1.0
+    bus.time.monotonic = lambda: now
+    for position in (1040, 1070, 1114, 1114, 1114):
+        now += 0.3
+        wire.memory[2][56:58] = pack("<H", position)
+        assert hand.feedback()[2] == position
+    hand.close()
