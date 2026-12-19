@@ -14,6 +14,11 @@ CHANNELS = {"RI": (1,), "RM": (2,), "RR": (3,), "RP": (4,), "RT": (5, 6)}
 PLAYING = ("RI", "RM", "RT")
 
 
+def max_span(i: int) -> int:
+    # R17 ServoLab travel ceilings in steps (45°, 18°, 15°).
+    return {5: 204, 6: 170}.get(i, 512)
+
+
 class Joint(Data):
     id: int = Field(ge=1, le=6)
     low: Step
@@ -35,8 +40,7 @@ class Joint(Data):
         if self.id in (3, 4) and self.home != self.down:
             raise ValueError(f"M{self.id} 初始位须为托持位")
         span = abs(self.up - self.down)
-        # R17 ServoLab bench travel ceilings, in encoder steps (45°, 18°, 15°).
-        if not 2 * self.tolerance < span <= {5: 204, 6: 170}.get(self.id, 512):
+        if not 2 * self.tolerance < span <= max_span(self.id):
             raise ValueError(f"M{self.id} 行程超出范围或端点容差重叠")
         if not self.low <= min(self.down, self.up) < max(self.down, self.up) <= self.high:
             raise ValueError(f"M{self.id} 端点超出软限位")

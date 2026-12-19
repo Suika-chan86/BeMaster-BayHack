@@ -3,7 +3,12 @@ import { fingeringVersion, type Note, type Range, shapes } from "./music";
 
 type Mode = "simulation" | "bench";
 type Phase = "idle" | "checking" | "ready" | "preparing" | "playing" | "stopping" | "fault";
+type Draft = {
+  revision: string;
+  joints: { id: number; home: number | null; down: number | null; up: number | null }[];
+};
 type State = {
+  draft: Draft | null;
   mode: Mode;
   phase: Phase;
   detail: string;
@@ -11,6 +16,7 @@ type State = {
   calibration: string | null;
 };
 const initial: State = {
+  draft: null,
   mode: "simulation",
   phase: "idle",
   detail: "",
@@ -109,12 +115,17 @@ export function useHand() {
               ...s,
               phase: valid ? "ready" : "idle",
               mode: valid ? s.mode : "simulation",
+              draft: msg.draft ?? null,
               positions: msg.positions,
               calibration: valid ? msg.calibration : null,
               detail: msg.calibration && !match ? "指法表不匹配，请核对台架标定" : msg.detail,
             }));
             return;
           }
+          case "captureError":
+            done();
+            set((s) => ({ ...s, phase: "idle", detail: msg.detail, positions: null }));
+            return;
           case "reset":
             done();
             set({ ...initial, detail: "已清除故障，请重新检查台架" });
@@ -199,6 +210,10 @@ export function useHand() {
     cycle,
     choose: (mode: Mode) =>
       set((s) => (mode === "simulation" || s.calibration ? { ...s, mode } : s)),
+    capture: (finger: string, action: "homeDown" | "homeUp" | "other") => {
+      if (!state.draft || state.phase !== "idle" || link.current) return;
+      connect({ op: "capture", revision: state.draft.revision, finger, action });
+    },
     inspect: () => connect({ op: "inspect" }),
     reset: () => connect({ op: "reset", powerOff: true }),
   };

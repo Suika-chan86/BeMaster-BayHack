@@ -1,8 +1,10 @@
 """Loopback-only R17 control. A socket owns exactly one operation."""
 
 import asyncio
+import json
 import logging
 import threading
+import time
 from contextlib import closing, suppress
 from pathlib import Path
 from typing import Literal
@@ -16,6 +18,7 @@ from bemaster.score.models import Data
 from .actions import Calibration
 from .bus import Bus
 from .catalog import verify
+from .draft import Capture, Draft
 from .session import Session
 from .timeline import Cycle, Playback
 
@@ -31,49 +34,80 @@ class Pulse(Data):
     elapsed: float | None
 
 
-def load() -> Calibration:
+def profile() -> Calibration | Draft:
     if not CONFIG.is_file():
         raise ValueError("尚未配置 data/right-hand.json，当前仅可模拟或读取设备")
+    raw = CONFIG.read_bytes()
     try:
-        return Calibration.model_validate_json(CONFIG.read_bytes())
+        data = json.loads(raw)
+        if isinstance(data, dict) and data.get("bench_verified") is False:
+            return Draft.read(raw)
+        return Calibration.model_validate_json(raw)
     except ValidationError as exc:
         first = exc.errors()[0]
         field = ".".join(map(str, first["loc"]))
         raise ValueError(f"请检查标定 {field} · {first['msg']}") from exc
+    except json.JSONDecodeError as exc:
+        raise ValueError("请检查 data/right-hand.json 的 JSON 格式") from exc
 
 
-def inspect() -> dict:
-    """No implicit serial activity when loading the site or opening a panel."""
-    try:
-        hand = load()
-        port, identity = hand.port, hand.serial_number
-    except ValueError as exc:
-        hand = None
-        reason = str(exc)
+def load() -> Calibration:
+    hand = profile()
+    if isinstance(hand, Draft):
+        raise TypeError("当前为位置采集模式，实测标定未确认，禁止驱动")
+    return hand
+
+
+def inspect(capture: Capture | None = None) -> dict:
+    """Sample only on request. Recording never prepares, powers or moves a joint."""
+    hand = profile() if CONFIG.exists() else None
+    if capture and (not isinstance(hand, Draft) or hand.revision != capture.revision):
+        raise ValueError("调试配置已变，请重新读取设备")
+    if hand is None:
         ports = [
             p
             for p in list_ports.comports()
             if (p.vid, p.pid) == (0x10C4, 0xEA60) and p.serial_number
         ]
         if len(ports) != 1:
-            raise ValueError(f"{reason}。未找到唯一的 CP210x") from exc
+            raise ValueError("未找到唯一的 CP210x，请核对设备")
         port, identity = ports[0].device, ports[0].serial_number
+    else:
+        port, identity = hand.port, hand.serial_number
     with closing(Bus(port, identity)) as bus:
         positions = bus.inspect()
-    if hand:
+        if capture:
+            time.sleep(0.08)
+            again = bus.inspect()
+            for i in range(1, 7):
+                if abs(again[i] - positions[i]) > 2:
+                    raise ValueError(f"M{i} 位置尚未稳定，本次未保存")
+            positions = again
+    reply = {
+        "op": "inspected",
+        "positions": [positions[i] for i in range(1, 7)],
+        "calibration": None,
+        "fingering": None,
+        "detail": "尚未配置 data/right-hand.json，当前仅可模拟或读取设备",
+    }
+    if isinstance(hand, Draft):
+        if capture:
+            hand = hand.save(CONFIG, capture, positions)
+        saved = "位置已保存" if capture else "已载入右手调试配置"
+        reply.update(draft=hand.view(), detail=f"{saved} · 六轴静止已卸力，未开启驱动")
+    elif hand:
         for j in hand.joints:
             pos = positions[j.id]
             if not j.low <= pos <= j.high or abs(j.home - pos) > 4:
-                reason = f"M{j.id} 未在标定起点，断电核对后再试"
-                hand = None
+                reply["detail"] = f"M{j.id} 未在标定起点，断电核对后再试"
                 break
-    return {
-        "op": "inspected",
-        "positions": [positions[i] for i in range(1, 7)],
-        "calibration": hand.version if hand else None,
-        "fingering": hand.fingering if hand else None,
-        "detail": f"右手 · {hand.instrument} · {hand.version}" if hand else reason,
-    }
+        else:
+            reply.update(
+                calibration=hand.version,
+                fingering=hand.fingering,
+                detail=f"右手 · {hand.instrument} · {hand.version}",
+            )
+    return reply
 
 
 def trusted(socket: WebSocket) -> bool:
@@ -142,6 +176,14 @@ async def hand_control(socket: WebSocket):
             raise ValueError(fault)
         elif msg == {"op": "inspect"}:
             result = await asyncio.to_thread(inspect)
+        elif isinstance(msg, dict) and msg.get("op") == "capture":
+            try:
+                result = await asyncio.to_thread(inspect, Capture.model_validate(msg))
+            except ValueError as exc:
+                detail = (
+                    "采集参数无效，请重新读取设备" if isinstance(exc, ValidationError) else str(exc)
+                )
+                result = {"op": "captureError", "detail": detail}
         else:
             hand = load()
             if isinstance(msg, dict) and msg.get("op") == "cycle":

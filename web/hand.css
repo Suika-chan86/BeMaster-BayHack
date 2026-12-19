@@ -264,3 +264,44 @@
     line-height: 1.3;
   }
 }
+
+.hand-capture .hand-row select {
+  width: auto;
+  max-width: 100%;
+  padding: 6px;
+  font-size: 13px;
+}
+.hand-capture table {
+  width: 100%;
+  margin-top: 8px;
+  text-align: center;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.hand-capture th,
+.hand-capture td {
+  padding: 5px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.hand-capture th {
+  font-weight: 550;
+}
+.hand-capture th:first-child {
+  text-align: left;
+  padding-left: 6px;
+}
+.hand-capture thead {
+  color: var(--muted);
+}
+.hand-capture [data-selected="true"] {
+  background: var(--light);
+  color: var(--deep);
+}
+.hand-capture .hand-fingers {
+  flex-wrap: wrap;
+}
+.hand-capture .hand-fingers button {
+  font-size: 13px;
+  padding-inline: 5px;
+}

@@ -174,11 +174,113 @@ export function HandStrip({ p }: Props) {
   );
 }
 
+const groups = {
+  RI: { name: "食指", ids: [1] },
+  RM: { name: "中指", ids: [2] },
+  RR: { name: "无名指", ids: [3] },
+  RP: { name: "小指", ids: [4] },
+  RT: { name: "拇指（5、6 号）", ids: [5, 6] },
+  ALL: { name: "整手（1–6 号）", ids: [1, 2, 3, 4, 5, 6] },
+};
+type Group = keyof typeof groups;
+
+function Capture({ p, locked }: Props & { locked: boolean }) {
+  const [finger, select] = useState<Group>("RI");
+  const { draft, positions, capture } = p.hand;
+  if (!draft) return null;
+  const { name, ids } = groups[finger];
+  const selected = draft.joints.filter((j) => ids.includes(j.id));
+  const support = finger === "RR" || finger === "RP";
+  const canStartUp = !support && finger !== "ALL";
+  const startsAt = (end: "up" | "down") =>
+    selected.length === ids.length && selected.every((j) => j.home !== null && j.home === j[end]);
+  const other = startsAt("down") ? "up" : canStartUp && startsAt("up") ? "down" : null;
+
+  function record(action: "homeDown" | "homeUp" | "other", label: string) {
+    if (locked) return;
+    const overwrite = selected.some((j) =>
+      action === "other"
+        ? other && j[other] !== null
+        : j.home !== null || j.down !== null || j.up !== null,
+    );
+    if (overwrite && !window.confirm(`重新读取${name}并覆盖已有记录？本次采集${label}。`)) return;
+    capture(finger, action);
+  }
+
+  const homeLabel = finger === "ALL" ? "整手放下为起点" : support ? "托持为起点" : "放下为起点";
+  const otherLabel = other === "up" ? "记录抬起位" : other === "down" ? "记录放下位" : "记录另一端";
+  return (
+    <section className="hand-capture" aria-label="位置采集">
+      <div className="hand-row">
+        <strong>位置采集 · 步</strong>
+        <select
+          aria-label="采集手指"
+          disabled={locked}
+          value={finger}
+          onChange={(e) => select(e.target.value as Group)}
+        >
+          {Object.entries(groups).map(([value, group]) => (
+            <option key={value} value={value}>
+              {group.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <table aria-label="六轴回读与已保存的位置，单位步">
+        <thead>
+          <tr>
+            <th>舵机</th>
+            <th>回读</th>
+            <th>起点</th>
+            <th>放下</th>
+            <th>抬起</th>
+          </tr>
+        </thead>
+        <tbody>
+          {draft.joints.map(({ id, home, down, up }) => (
+            <tr key={id} data-selected={ids.includes(id)}>
+              <th scope="row">
+                {id} {channels[id - 1]?.name}
+              </th>
+              <td>{positions?.[id - 1] ?? "—"}</td>
+              <td>{home ?? "—"}</td>
+              <td>{down ?? "—"}</td>
+              <td>{up ?? "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="hand-fingers">
+        <button type="button" disabled={locked} onClick={() => record("homeDown", homeLabel)}>
+          {homeLabel}
+        </button>
+        {canStartUp && (
+          <button type="button" disabled={locked} onClick={() => record("homeUp", "抬起为起点")}>
+            抬起为起点
+          </button>
+        )}
+        {finger !== "ALL" && (
+          <button
+            type="button"
+            disabled={locked || !other}
+            onClick={() => record("other", otherLabel)}
+          >
+            {otherLabel}
+          </button>
+        )}
+      </div>
+      <p>
+        先记录起点，再逐指记录另一端。每次只读取舵机当前位置，保存到本机右手配置，不会上力。运行前仍需核对方向、限位和驱动参数。
+      </p>
+    </section>
+  );
+}
+
 export function HandPanel({ p }: Props) {
   const [preview, setPreview] = useState(0);
   const stop = p.hand.stop;
   useEffect(() => () => stop(), [stop]);
-  const { mode, phase, detail, positions, calibrated, choose, inspect, reset } = p.hand;
+  const { mode, phase, detail, positions, calibrated, choose, inspect, reset, draft } = p.hand;
   const bench = mode === "bench";
   const active = phase === "preparing" || phase === "playing" || phase === "stopping";
   const locked = active || phase === "checking" || phase === "fault";
@@ -232,6 +334,38 @@ export function HandPanel({ p }: Props) {
           <p>六轴上力，所选手指往返一次后全部卸力。请另行固定陶笛。关闭窗口将取消后续动作。</p>
         </>
       )}
+      {local ? (
+        <div className="hand-check" data-fault={phase === "fault"}>
+          <div className="hand-row">
+            <strong>台架检查 · {draft && phase === "idle" ? "调试中" : phases[phase]}</strong>
+            <button type="button" disabled={locked} onClick={inspect}>
+              <ScanLine size={16} /> 读取设备
+            </button>
+          </div>
+          <p role="status">
+            {detail || (calibrated ? "标定已载入" : "点击「读取设备」检查六轴和本机标定。")}
+          </p>
+          {draft && <Capture p={p} locked={locked} />}
+          {!draft && positions && (
+            <section className="hand-readings" aria-label="最近回读，单位步">
+              {channels.map(({ name }, i) => (
+                <span key={name}>
+                  M{i + 1} <b>{positions[i] ?? "—"}</b> 步
+                </span>
+              ))}
+            </section>
+          )}
+          {phase === "fault" && (
+            <button type="button" className="secondary" onClick={reset}>
+              已断电并检查，清除故障
+            </button>
+          )}
+          <p>仅限无人佩戴的固定台架。确认已安装 TPF 拇指托、各轴归位且可独立断电，再启用实机。</p>
+          <a href="?check">打开模拟通信自检</a>
+        </div>
+      ) : (
+        <p>静态站点仅支持模拟。请使用本地服务连接台架。</p>
+      )}
       {!bench && (
         <>
           <h3>单指模拟</h3>
@@ -259,37 +393,6 @@ export function HandPanel({ p }: Props) {
         。演奏时 3、4 号保持托持。抬拇指时，上方 5 号做内收补偿，下方 6
         号反向转动。落指时两轴原路返回。
       </p>
-      {local ? (
-        <div className="hand-check" data-fault={phase === "fault"}>
-          <div className="hand-row">
-            <strong>台架检查 · {phases[phase]}</strong>
-            <button type="button" disabled={locked} onClick={inspect}>
-              <ScanLine size={16} /> 读取设备
-            </button>
-          </div>
-          <p role="status">
-            {detail || (calibrated ? "标定已载入" : "未载入标定，暂不可启用实机。")}
-          </p>
-          {positions && (
-            <section className="hand-readings" aria-label="最近回读，单位步">
-              {channels.map(({ name }, i) => (
-                <span key={name}>
-                  M{i + 1} <b>{positions[i] ?? "—"}</b> 步
-                </span>
-              ))}
-            </section>
-          )}
-          {phase === "fault" && (
-            <button type="button" className="secondary" onClick={reset}>
-              已断电并检查，清除故障
-            </button>
-          )}
-          <p>仅限无人佩戴的固定台架。确认已安装 TPF 拇指托、各轴归位且可独立断电，再启用实机。</p>
-          <a href="?check">打开模拟通信自检</a>
-        </div>
-      ) : (
-        <p>静态站点仅支持模拟。请使用本地服务连接台架。</p>
-      )}
     </div>
   );
 }

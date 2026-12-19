@@ -1,4 +1,6 @@
+import json
 import time
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -127,3 +129,108 @@ def test_missing_heartbeat_releases(client, events):
         assert time.monotonic() - t0 < 1.5
         assert "心跳" in msg["detail"]
         assert events == ["open", "prepare", "close"]
+
+
+@pytest.fixture
+def draft(client, events, monkeypatch):
+    data = json.loads((Path(__file__).parents[1] / "data/right-hand.example.json").read_text())
+    data.update(port="virtual", serial_number="fixture")
+    api.CONFIG.write_text(json.dumps(data))
+    positions = dict.fromkeys(range(1, 7), 1000)
+
+    def read(_):
+        events.append("inspect")
+        return positions.copy()
+
+    monkeypatch.setattr(api.Bus, "inspect", read)
+    viewed = query(client, {"op": "inspect"})
+    assert viewed["calibration"] is None
+    assert viewed["positions"] == list(positions.values())
+    assert set(viewed["draft"]) == {"revision", "joints"}
+    assert events == ["open", "inspect", "close"]
+    events.clear()
+    return positions, {
+        "op": "capture",
+        "revision": viewed["draft"]["revision"],
+        "action": "homeDown",
+        "finger": "ALL",
+    }
+
+
+def test_capture_readonly_and_not_ready(client, events, draft):
+    pos, req = draft
+    pos[6] = 0
+    reply = query(client, req)
+    assert reply["op"] == "inspected"
+    assert reply["calibration"] is None
+    assert events == ["open", "inspect", "inspect", "close"]
+    assert reply["draft"]["joints"][5] == {"id": 6, "home": 0, "down": 0, "up": None}
+    assert "位置采集" in query(client, RUN)["detail"]
+    assert (
+        "位置采集"
+        in query(
+            client,
+            {
+                "op": "cycle",
+                "finger": "RI",
+                "confirm": "unworn-TPF-fixture",
+                "calibration": "fixture",
+            },
+        )["detail"]
+    )
+    assert query(client, req)["op"] == "captureError"
+    assert len(events) == 4
+    pos[5], pos[6] = 900, 80
+    req.update(action="other", finger="RT", revision=reply["draft"]["revision"])
+    result = query(client, req)
+    assert result["op"] == "inspected"
+    saved = json.loads(api.CONFIG.read_text())
+    assert [j["up"] for j in saved["joints"]] == [None, None, None, None, 900, 80]
+    assert not saved["bench_verified"] and saved["joints"][0]["speed_pct"] == 90
+    assert saved["joints"][4]["speed_pct"] is None
+    assert not any(k in events for k in ("move", "prepare"))
+
+
+def test_capture_rejects_arbitrary_values_and_verified_config(client, events, draft, hand):
+    _, req = draft
+    original = api.CONFIG.read_bytes()
+    for change in [
+        {"finger": "RR", "action": "homeUp"},
+        {"finger": "ALL", "action": "other"},
+        {"finger": "R5"},
+        {"positions": [500] * 6},
+        {"bench_verified": True},
+    ]:
+        assert query(client, req | change)["op"] == "captureError"
+    assert api.CONFIG.read_bytes() == original
+    ready = hand.model_dump_json()
+    api.CONFIG.write_text(ready)
+    assert query(client, req)["op"] == "captureError"
+    assert api.CONFIG.read_text() == ready
+    assert not events
+
+
+def test_capture_stability_and_atomic_pair(client, draft, monkeypatch):
+    pos, req = draft
+    result = query(client, req)
+    req.update(finger="RT", action="other", revision=result["draft"]["revision"])
+    original = api.CONFIG.read_bytes()
+    pos[5], pos[6] = 950, 1300
+    assert "M6" in query(client, req)["detail"]
+    assert api.CONFIG.read_bytes() == original
+    pos[6] = 1050
+    unstable = iter([pos, pos | {5: 960}])
+    monkeypatch.setattr(api.Bus, "inspect", lambda _: next(unstable))
+    assert "未稳定" in query(client, req)["detail"]
+    assert api.CONFIG.read_bytes() == original
+
+
+def test_capture_raised_home_first(client, draft):
+    pos, req = draft
+    result = query(client, req | {"finger": "RI", "action": "homeUp"})
+    assert result["draft"]["joints"][0] == {"id": 1, "home": 1000, "up": 1000, "down": None}
+    pos[1] = 1120
+    other = query(
+        client, req | {"finger": "RI", "action": "other", "revision": result["draft"]["revision"]}
+    )
+    assert other["draft"]["joints"][0] == {"id": 1, "home": 1000, "up": 1000, "down": 1120}
