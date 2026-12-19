@@ -573,6 +573,23 @@ dialog::backdrop {
   .card {
     border-radius: 20px;
   }
+  .song-info {
+    min-width: 0;
+    flex: 1;
+  }
+  .song-info h1,
+  .song-source {
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .song-info p {
+    white-space: nowrap;
+    gap: 6px;
+  }
+  .song-info i {
+    flex-shrink: 0;
+  }
   .modes {
     width: 100%;
     padding: 3px;

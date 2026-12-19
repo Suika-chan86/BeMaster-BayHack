@@ -2,6 +2,7 @@ import { Check, ChevronRight, EyeOff, Heart, Image, PanelRight, X } from "lucide
 import { useEffect, useRef, useState } from "react";
 import { Cover } from "./Art";
 import { Coach } from "./coach/Coach";
+import { HandPanel } from "./Hand";
 import { songs } from "./music";
 import type { Display, Panel } from "./Score";
 import type { Practice } from "./usePractice";
@@ -29,13 +30,14 @@ function Toggle({ label, on, change }: { label: string; on: boolean; change: () 
 }
 type Props = {
   panel: Panel;
+  startSong: (id: string) => void;
   p: Practice;
   close: () => void;
   display: Display;
   save: (change: Partial<Display>) => void;
   liked: string[];
 };
-export function Panels({ panel, p, close, display, save, liked }: Props) {
+export function Panels({ panel, p, close, display, save, liked, startSong }: Props) {
   const modal = useRef<HTMLDialogElement>(null);
   const [from, setFrom] = useState(p.loop ? p.loop.from / 4 + 1 : p.bar);
   const [to, setTo] = useState(p.loop ? p.loop.to / 4 : Math.min(p.song.bars.length, p.bar + 1));
@@ -84,7 +86,7 @@ export function Panels({ panel, p, close, display, save, liked }: Props) {
                 type="button"
                 key={item.id}
                 onClick={() => {
-                  p.selectSong(item.id);
+                  startSong(item.id);
                   close();
                 }}
               >
@@ -394,25 +396,7 @@ export function Panels({ panel, p, close, display, save, liked }: Props) {
           </>
         )}
         {panel === "settings" && <p>空格键播放或暂停，左右方向键切换音符，Esc 退出专注看谱。</p>}
-        {panel === "device" && (
-          <>
-            <div className="setting">
-              当前模式<b>模拟模式</b>
-            </div>
-            <div className="setting">
-              左右手设备<b>均未连接</b>
-            </div>
-            <div className="setting">
-              装配与标定<b>未载入</b>
-            </div>
-            <p>页面使用示例指法，显示目标孔位。尚未核对具体陶笛的指法表，也没有实机反馈。</p>
-            {import.meta.env.MODE !== "pages" && (
-              <a className="primary" href="?check">
-                打开模拟通信自检
-              </a>
-            )}
-          </>
-        )}
+        {panel === "device" && <HandPanel p={p} />}
       </div>
     </dialog>
   );

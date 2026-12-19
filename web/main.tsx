@@ -11,10 +11,11 @@ import {
   Settings,
   Unplug,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Brand, Cover } from "./Art";
 import { Diagnostics } from "./Diagnostics";
+import { HandStrip } from "./Hand";
 import { Home } from "./Home";
 import { Panels } from "./Panels";
 import { Player } from "./Player";
@@ -32,6 +33,14 @@ function Studio() {
   const [full, focus] = useState(false);
   const [page, setPage] = useState(location.hash);
   const practice = page === "#practice";
+  const pendingSong = useRef("");
+  const device = p.hand.mode === "bench" ? "右手台架" : "模拟模式";
+  useEffect(() => {
+    if (practice && pendingSong.current === p.song.id) {
+      pendingSong.current = "";
+      void p.play();
+    }
+  }, [practice, p]);
   useEffect(() => {
     function navigate() {
       p.pause();
@@ -59,11 +68,18 @@ function Studio() {
   const saved = liked.includes(p.song.id);
   const guideOpen = display.hints && !p.independent;
   const illustrated = guideOpen && !!display.inline;
+  function startSong(id: string) {
+    p.unlockAudio();
+    pendingSong.current = id;
+    if (practice || id !== p.song.id || p.beat >= p.length) p.selectSong(id);
+    location.hash = "practice";
+  }
   function favorite(id: string) {
     like((list) => (list.includes(id) ? list.filter((key) => key !== id) : [...list, id]));
   }
   function open(type: Panel) {
-    if (!["display", "sound", "settings", "coach"].includes(type)) p.pause();
+    if (p.hand.mode === "bench" || !["display", "sound", "settings", "coach"].includes(type))
+      p.pause();
     setPanel(type);
   }
   function save(change: Partial<Display>) {
@@ -73,7 +89,10 @@ function Studio() {
   useEffect(() => {
     function shortcuts(e: KeyboardEvent) {
       if (!practice || panel || e.altKey || e.ctrlKey || e.metaKey) return;
-      if (e.key === "Escape") focus(false);
+      if (e.key === "Escape") {
+        focus(false);
+        if (p.hand.mode === "bench") p.pause();
+      }
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
       if (
         e.code === "Space" &&
@@ -143,7 +162,7 @@ function Studio() {
           <div className="utilities">
             <button type="button" className="device" onClick={() => open("device")}>
               <span />
-              模拟模式
+              {device}
               <ChevronDown size={14} />
             </button>
             <button
@@ -158,16 +177,7 @@ function Studio() {
         </div>
       </header>
       {!practice ? (
-        <Home
-          p={p}
-          liked={liked}
-          favorite={favorite}
-          modal={!!panel}
-          start={(id) => {
-            if (id !== p.song.id || p.beat >= p.length) p.selectSong(id);
-            location.hash = "practice";
-          }}
-        />
+        <Home p={p} liked={liked} favorite={favorite} modal={!!panel} start={startSong} />
       ) : (
         <main className="wrap workspace">
           <div className="song">
@@ -188,7 +198,9 @@ function Studio() {
                 </button>
               </div>
               <p>
-                {p.song.source}
+                <span className="song-source" title={p.song.source}>
+                  {p.song.source}
+                </span>
                 <i />
                 六孔陶笛
                 <i />
@@ -232,7 +244,7 @@ function Studio() {
             <div className="focus-title">
               <strong>{p.song.title}</strong>
               <span>
-                <Unplug size={15} /> 模拟模式
+                <Unplug size={15} /> {device}
               </span>
             </div>
           )}
@@ -261,6 +273,7 @@ function Studio() {
               />
             )}
           </div>
+          <HandStrip p={p} />
           {p.message && <p role="alert">{p.message}</p>}
           <Player p={p} open={open} />
         </main>
@@ -268,6 +281,7 @@ function Studio() {
       {panel && (
         <Panels
           panel={panel}
+          startSong={startSong}
           p={p}
           close={() => setPanel(null)}
           display={{ ...display, hints: guideOpen && (!full || illustrated) }}
