@@ -4,9 +4,11 @@ from pathlib import Path
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 
+from .coach import router as coach
 from .diagnostics import FRAMES, check_loopback
 
 app = FastAPI(title="BeMaster")
+app.include_router(coach)
 
 
 @app.get("/api/health")
