@@ -74,7 +74,7 @@ def status(response: Response) -> dict:
 
 @router.websocket("/realtime")
 async def realtime(socket: WebSocket) -> None:
-    await map_api.serve(socket, COMMANDS)
+    await map_api.serve(socket, PHRASES)
 
 
 @router.post("/recognize")

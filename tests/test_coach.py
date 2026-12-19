@@ -77,7 +77,13 @@ def test_cloud_key_and_origin_gates(monkeypatch, tmp_path):
 
 @pytest.mark.parametrize(
     ("parts", "expected"),
-    [(["slow", "Bar"], "slowBar"), (["play"], "clarify"), (["pause and stop"], "clarify")],
+    [
+        (["放慢", "本小节。"], "slowBar"),
+        (["手动播放"], "manual"),
+        (["放慢速度=slower"], "clarify"),
+        (["暂停", "停止"], "clarify"),
+        (["不要暂停"], "clarify"),
+    ],
 )
 def test_map_realtime_boundaries(monkeypatch, parts, expected):
     monkeypatch.setenv("MAP_API_KEY", "test-only")
@@ -97,7 +103,8 @@ def test_map_realtime_boundaries(monkeypatch, parts, expected):
             if frame["type"] == "session.init":
                 respond("session.created")
             elif frame["type"] == "input.append":
-                if not frame["input"]["force_listen"]:
+                assert frame["input"]["force_listen"] is False
+                if not any(base64.b64decode(frame["input"]["audio"])):
                     for part in parts:
                         respond("response.output.delta", kind="text", text=part)
                     respond("response.output.delta", kind="audio", audio="ignored")
@@ -122,6 +129,10 @@ def test_map_realtime_boundaries(monkeypatch, parts, expected):
         ws.send_text("finish")
         result = ws.receive_json()
         assert result["intent"] == expected
+        if expected == "clarify":
+            assert result["text"] == ""
+        else:
+            assert result["text"] in coach.COMMANDS[expected]
         assert "test-only" not in str(result)
         assert ws.receive()["type"] == "websocket.close"
     assert [frame["type"] for frame in outgoing] == [
@@ -133,3 +144,21 @@ def test_map_realtime_boundaries(monkeypatch, parts, expected):
     samples = base64.b64decode(outgoing[1]["input"]["audio"])
     assert len(samples) == 64000 and struct.unpack("<ff", samples[:8]) == (-1, 0.5)
     assert not any(base64.b64decode(outgoing[2]["input"]["audio"]))
+
+
+def test_map_waits_for_recording_to_finish_before_returning_early_label():
+    finished = asyncio.Event()
+
+    class Upstream:
+        def __init__(self):
+            self.frames = iter([{"kind": "text", "text": "暂停"}, {"kind": "listen"}])
+
+        async def recv(self):
+            frame = next(self.frames, None)
+            if frame is None:
+                finished.set()
+                frame = {"kind": "listen"}
+            return json.dumps({"type": "response.output.delta", **frame})
+
+    assert asyncio.run(map_api.read_label(Upstream(), finished)) == "暂停"
+    assert finished.is_set()
