@@ -6,6 +6,7 @@ import {
   Heart,
   ListMusic,
   Music2,
+  Pause,
   Play,
   Search,
   Sparkles,
@@ -26,6 +27,30 @@ const topics = [
   .map((topic) => ({ ...topic, count: songs.filter((song) => song.focus === topic.key).length }))
   .filter((t) => t.count);
 const categories = ["全部", ...new Set(songs.map((song) => song.category))];
+
+const scenes: Record<string, string> = { star: "night", joy: "concert", mary: "pasture" };
+
+function useCarousel(count: number, suspended: boolean) {
+  const [slide, setSlide] = useState(0);
+  const [automatic, setAutomatic] = useState(
+    () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  const [hidden, setHidden] = useState(document.hidden);
+  const [hover, setHover] = useState(false);
+  const [keyboard, setKeyboard] = useState(false);
+  const rotating = automatic && count > 1 && !suspended && !hidden && !hover && !keyboard;
+  useEffect(() => {
+    const update = () => setHidden(document.hidden);
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, []);
+  useEffect(() => {
+    if (!rotating) return;
+    const timer = window.setTimeout(() => setSlide((slide + 1) % count), 6000);
+    return () => window.clearTimeout(timer);
+  }, [count, rotating, slide]);
+  return { slide, setSlide, automatic, setAutomatic, rotating, setHover, setKeyboard };
+}
 
 function usePreview(volume: number, modal: boolean) {
   const [active, setActive] = useState("");
@@ -92,12 +117,21 @@ type Props = {
 };
 
 export function Home({ p, liked, favorite, start, modal }: Props) {
-  const [slide, setSlide] = useState(0);
   const [query, search] = useState("");
   const [filter, setFilter] = useState("全部");
   const preview = usePreview(p.sound.volume, modal);
-  const featured = [p.song, ...songs.filter((s) => s !== p.song)].slice(0, 4);
+  // Keep the last practice first and use each illustrated scene once.
+  const featured = [p.song];
+  for (const id of ["star", "joy", "mary", "dance"]) {
+    const song = songs.find((item) => item.id === id);
+    if (song && song !== p.song && featured.length < 4) featured.push(song);
+  }
+  const { slide, setSlide, automatic, setAutomatic, rotating, setHover, setKeyboard } = useCarousel(
+    featured.length,
+    !!preview.active || modal,
+  );
   const track = featured[slide] ?? p.song;
+  const theme = scenes[track.id] ?? "lake";
   const resume = p.song === track && p.beat > 0 && p.beat < p.length;
   const topic = topics.find((t) => t.key === filter);
   const keyword = query.trim().toLowerCase();
@@ -124,8 +158,28 @@ export function Home({ p, liked, favorite, start, modal }: Props) {
   }
   return (
     <main className="wrap home">
-      <section className="feature" aria-label="精选曲谱">
-        <div className="feature-content" aria-live="polite">
+      <section
+        className="feature"
+        aria-label="精选曲谱"
+        aria-roledescription="轮播图"
+        data-theme={theme}
+        onPointerEnter={(e) => {
+          if (e.pointerType === "mouse") setHover(true);
+        }}
+        onPointerLeave={() => setHover(false)}
+        onFocusCapture={(e) => setKeyboard(e.target.matches(":focus-visible"))}
+        onBlurCapture={() => setKeyboard(false)}
+      >
+        {["night", "concert", "pasture", "lake"].map((scene) => (
+          <div
+            key={scene}
+            className="feature-scene"
+            data-scene={scene}
+            data-active={theme === scene}
+            aria-hidden="true"
+          />
+        ))}
+        <div className="feature-content" aria-live={rotating ? "off" : "polite"} aria-atomic="true">
           <div className="eyebrow">
             <Sparkles size={18} />
             {resume ? "上次练到" : "精选推荐"}
@@ -166,7 +220,21 @@ export function Home({ p, liked, favorite, start, modal }: Props) {
         </div>
         {featured.length > 1 && (
           <div className="slider">
-            <button type="button" aria-label="上一首推荐" onClick={() => shift(-1)}>
+            <button
+              type="button"
+              className="carousel-toggle"
+              title={automatic ? "暂停自动轮播" : "开启自动轮播"}
+              aria-label={automatic ? "暂停自动轮播" : "开启自动轮播"}
+              onClick={() => setAutomatic(!automatic)}
+            >
+              {automatic ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
+            </button>
+            <button
+              type="button"
+              className="step"
+              aria-label="上一首推荐"
+              onClick={() => shift(-1)}
+            >
               <ChevronLeft />
             </button>
             {featured.map((song, i) => (
@@ -180,7 +248,7 @@ export function Home({ p, liked, favorite, start, modal }: Props) {
                 <span />
               </button>
             ))}
-            <button type="button" aria-label="下一首推荐" onClick={() => shift(1)}>
+            <button type="button" className="step" aria-label="下一首推荐" onClick={() => shift(1)}>
               <ChevronRight />
             </button>
           </div>

@@ -6,14 +6,64 @@
   padding: 28px 0 60px;
 }
 .feature {
+  --paper: #dff4eb;
+  --haze: #c8ece1;
+  --nav-bg: #0c4839aa;
   display: flex;
   align-items: center;
   position: relative;
   overflow: hidden;
   height: clamp(254px, 21vw, 306px);
   border-radius: 26px;
-  background: #dff4eb url("./landscape.svg") no-repeat right center;
+  background-color: var(--paper);
+  background-position: right center;
   background-size: auto 100%;
+}
+.feature[data-theme="night"] {
+  --paper: #e3ebfb;
+  --haze: #a7c0ed;
+  --nav-bg: #0a1c47a8;
+}
+.feature[data-theme="concert"] {
+  --paper: #fff0df;
+  --haze: #ffd7ae;
+  --nav-bg: #4d203fa8;
+}
+.feature[data-theme="pasture"] {
+  --paper: #f1f6d8;
+  --haze: #d7eed0;
+}
+.feature-scene {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-position: inherit;
+  background-size: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+[data-scene="lake"] {
+  background-image: url("./landscape.svg");
+}
+[data-scene="night"] {
+  background-image: url("./heroes/night.svg");
+}
+[data-scene="pasture"] {
+  background-image: url("./heroes/pasture.svg");
+}
+[data-scene="concert"] {
+  background-image: url("./heroes/concert.svg");
+}
+.feature-scene[data-active="true"] {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .feature-scene {
+    transition: opacity 0.58s ease;
+  }
+  .feature {
+    transition: background-color 0.58s ease;
+  }
 }
 .feature-content {
   padding-left: 5%;
@@ -89,6 +139,10 @@
   bottom: 18px;
   right: 24px;
   color: #fff;
+  background: var(--nav-bg);
+  border-radius: 28px;
+  padding: 3px;
+  backdrop-filter: blur(8px);
 }
 .slider button {
   width: 16px;
@@ -107,14 +161,18 @@
   width: 23px;
   background: white;
 }
-.slider :is(button:first-child, button:last-child) {
+.slider .step,
+.slider .carousel-toggle {
   width: 30px;
   border-radius: 50%;
   background: #ffffff29;
-  margin: 0 8px;
+  margin: 0 4px;
 }
 .slider svg {
   width: 18px;
+}
+.slider :where(.carousel-toggle) svg {
+  width: 13px;
 }
 .home-grid {
   display: grid;
@@ -486,11 +544,21 @@
   .feature-content {
     width: 68%;
   }
-  .feature::before {
+  .feature::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, #dff4eb 6%, #dff4ebba 30%, transparent 62%);
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      var(--paper) 6%,
+      color-mix(in srgb, var(--paper) 74%, transparent) 30%,
+      transparent 62%
+    );
+  }
+  .feature-content,
+  .slider {
+    z-index: 1;
   }
   .home-grid {
     margin-top: 21px;
@@ -574,7 +642,7 @@
     margin-top: 12px;
   }
   .slider {
-    background: #10483cb8;
+    padding: 2px;
     border-radius: 24px;
     bottom: 10px;
     right: 6px;
@@ -582,8 +650,11 @@
   .slider button {
     width: 13px;
   }
-  .slider :is(button:first-child, button:last-child) {
-    margin-inline: 4px;
+  .slider .step,
+  .slider .carousel-toggle {
+    height: 28px;
+    width: 28px;
+    margin-inline: 2px;
   }
   .masthead :where(nav) button {
     padding: 0 4px;
@@ -595,12 +666,17 @@
     height: 218px;
     background-size: auto 77%;
     background-position: calc(100% + 94px) bottom;
-    background-color: #c8ece1;
+    background-color: var(--haze);
   }
-  .feature::before {
+  .feature::after {
     background:
-      linear-gradient(90deg, #dff4eb 0%, #dff4ebc9 35%, transparent 62%),
-      linear-gradient(#c8ece1 23%, transparent 43%);
+      linear-gradient(
+        90deg,
+        var(--paper) 0%,
+        color-mix(in srgb, var(--paper) 84%, transparent) 35%,
+        transparent 62%
+      ),
+      linear-gradient(var(--haze) 23%, transparent 43%);
   }
   .feature-content {
     padding-left: 18px;
@@ -696,10 +772,15 @@
     background-position: calc(100% + 96px) bottom;
     background-size: auto 70%;
   }
-  .feature::before {
+  .feature::after {
     background:
-      linear-gradient(90deg, #dff4eb 0%, #dff4ebba 39%, transparent 70%),
-      linear-gradient(#c8ece1 30%, transparent 49%);
+      linear-gradient(
+        90deg,
+        var(--paper) 0%,
+        color-mix(in srgb, var(--paper) 76%, transparent) 39%,
+        transparent 70%
+      ),
+      linear-gradient(var(--haze) 30%, transparent 49%);
   }
   .feature-content {
     padding-left: 12px;
