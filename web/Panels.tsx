@@ -1,13 +1,13 @@
 import { Check, ChevronRight, EyeOff, Heart, Image, PanelRight, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Cover } from "./Art";
-import { Coach } from "./coach/Coach";
+import { Coach, coachLabel } from "./coach/Coach";
 import { songs } from "./music";
 import type { Display, Panel } from "./Score";
 import type { Practice } from "./usePractice";
 
 const names = {
-  coach: "语音教练",
+  coach: coachLabel,
   library: "曲谱库",
   history: "练习记录",
   record: "标记小节",

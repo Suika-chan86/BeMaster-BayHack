@@ -74,6 +74,26 @@ export function usePractice() {
     saveBookmark({ id: song.id, beat: cursor });
   }, [cursor, song.id, saveBookmark]);
 
+  // Consume a lesson link once. An ordinary visit still resumes the local bookmark.
+  useEffect(() => {
+    if (location.hash !== "#practice") return;
+    const url = new URL(location.href);
+    const selected = songs.find((item) => item.id === url.searchParams.get("song"));
+    const bar = Number(url.searchParams.get("bar"));
+    if (!selected || !Number.isInteger(bar) || bar < 1 || bar > selected.bars.length) return;
+    const from = (bar - 1) * 4;
+    setId(selected.id);
+    setBpm(selected.tempo);
+    const rate = Number(url.searchParams.get("rate"));
+    setRate(rate === 0.75 || rate === 0.5 ? rate : 1);
+    setBeat(from);
+    setLoop({ from, to: from + 4 });
+    url.searchParams.delete("song");
+    url.searchParams.delete("bar");
+    url.searchParams.delete("rate");
+    window.history.replaceState(window.history.state, "", url);
+  }, [setId]);
+
   const pause = useCallback(() => {
     revision.current++;
     engine.current?.stop();

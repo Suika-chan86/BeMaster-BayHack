@@ -7,6 +7,7 @@ import {
   Heart,
   History,
   House,
+  MessageCircle,
   Mic,
   Settings,
   Unplug,
@@ -14,6 +15,7 @@ import {
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Brand, Cover } from "./Art";
+import { coachLabel } from "./coach/Coach";
 import { Diagnostics } from "./Diagnostics";
 import { Home } from "./Home";
 import { Panels } from "./Panels";
@@ -25,6 +27,8 @@ import "./controls.css";
 import "./diagnostics.css";
 import "./home.css";
 import "./coach/coach.css";
+
+const productSite = import.meta.env.VITE_BEMASTER_SITE === "1";
 
 function Studio() {
   const p = usePractice();
@@ -53,7 +57,7 @@ function Studio() {
     numbers: true,
     size: 1,
     hints: true,
-    inline: false,
+    inline: productSite,
   });
   const [liked, like] = useLocal<string[]>("liked", []);
   const saved = liked.includes(p.song.id);
@@ -92,7 +96,11 @@ function Studio() {
     <div className={full ? "studio focus" : "studio"}>
       <header className="masthead">
         <div className="wrap mast-inner">
-          <a className="logo" href="#home">
+          <a
+            className="logo"
+            href={productSite ? "../" : "#home"}
+            title={productSite ? "返回 BeMaster 官网" : "返回首页"}
+          >
             <Brand />
           </a>
           <nav>
@@ -198,11 +206,11 @@ function Studio() {
               type="button"
               className="coach-launch"
               onClick={() => open("coach")}
-              aria-label="语音教练"
+              aria-label={coachLabel}
               aria-haspopup="dialog"
             >
-              <Mic size={18} />
-              <span>语音教练</span>
+              {import.meta.env.MODE === "pages" ? <MessageCircle size={18} /> : <Mic size={18} />}
+              <span>{coachLabel}</span>
             </button>
             <div className="modes">
               <button

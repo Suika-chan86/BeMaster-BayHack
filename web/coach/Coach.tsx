@@ -16,6 +16,9 @@ import { listen, readiness } from "./listen";
 
 type Phase = "idle" | "connecting" | "permission" | "listening" | "waiting";
 
+const textOnly = import.meta.env.MODE === "pages";
+export const coachLabel = textOnly ? "练习教练" : "语音教练";
+
 function localVoice() {
   return window.speechSynthesis
     ?.getVoices()
@@ -48,13 +51,14 @@ export function Coach({
 
   useEffect(() => {
     const controller = new AbortController();
-    readiness(controller.signal)
-      .then((response) => {
-        if (!controller.signal.aborted) setStatus(response);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setStatus({ available: false, mapReady: false });
-      });
+    if (!textOnly)
+      readiness(controller.signal)
+        .then((response) => {
+          if (!controller.signal.aborted) setStatus(response);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setStatus({ available: false, mapReady: false });
+        });
     const refresh = () => setVoice(localVoice());
     const hidden = () => {
       if (!document.hidden) return;
@@ -184,7 +188,7 @@ export function Coach({
           {speak && voice ? <Volume2 size={17} /> : <VolumeX size={17} />}朗读
         </button>
       </div>
-      {status && !available ? (
+      {textOnly ? null : status && !available ? (
         <div className="coach-unavailable" role="status">
           <MicOff size={18} />
           暂时无法使用语音，可以打字或选择下方指令。
