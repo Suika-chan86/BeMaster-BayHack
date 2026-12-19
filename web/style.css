@@ -114,15 +114,25 @@ label,
   height: clamp(64px, 8.5vh, 82px);
   justify-content: space-between;
 }
-.logo {
-  gap: 7px;
-  font-size: 25px;
-  font-weight: 750;
-  letter-spacing: -1.1px;
-  color: #123e34;
+.bemaster-brand {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
 }
-.logo svg {
-  color: var(--primary);
+.bemaster-brand img {
+  background: #10223a;
+  object-fit: contain;
+  padding: 4px;
+  border-radius: 12px;
+}
+.bemaster-brand > span {
+  width: 118px;
+  aspect-ratio: 1061 / 257;
+  overflow: hidden;
+  text-indent: -9999px;
+  background-color: #123e34;
+  mask: url("./brand/wordmark.svg") center / contain no-repeat;
 }
 nav {
   gap: 16px;

@@ -1,3 +1,5 @@
+![BeMaster](cover.png)
+
 # BeMaster
 
 BeMaster 帮助六孔陶笛初学者把谱面上的音符变成手指动作：先听、再看、跟着练，最后撤掉提示独立复练。

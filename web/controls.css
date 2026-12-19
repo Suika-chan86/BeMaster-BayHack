@@ -437,12 +437,16 @@ dialog::backdrop {
     max-width: 140px;
     height: 35px;
   }
-  .logo {
-    font-size: 22px;
+  .bemaster-brand {
+    gap: 6px;
   }
-  .logo svg {
-    width: 35px;
+  .bemaster-brand img {
+    width: 34px;
     height: 34px;
+    border-radius: 10px;
+  }
+  .bemaster-brand > span {
+    width: 94px;
   }
   .workspace {
     height: auto;

@@ -94,7 +94,6 @@ function Studio() {
         <div className="wrap mast-inner">
           <a className="logo" href="#home">
             <Brand />
-            BeMaster
           </a>
           <nav>
             <button

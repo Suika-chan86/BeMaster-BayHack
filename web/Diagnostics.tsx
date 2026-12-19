@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { z } from "zod";
+import { Brand } from "./Art";
 
 const hands = [
   { label: "左手", keys: ["LI", "LM", "LT"] },
@@ -55,7 +56,7 @@ export function Diagnostics() {
     <main className="diagnostics">
       <a href="./">← 返回练习室</a>
       <header>
-        <strong>BeMaster</strong>
+        <Brand />
         <span>模拟模式 · 未连接硬件</span>
       </header>
       <h1>六孔指法联调</h1>

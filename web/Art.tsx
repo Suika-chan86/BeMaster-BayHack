@@ -1,22 +1,14 @@
 import { memo, useId } from "react";
+import logo from "./brand/logo.png";
 import { fingers, shapes } from "./music";
 import { ThemeArt } from "./ThemeArt";
 
 export function Brand() {
   return (
-    <svg width="44" height="42" viewBox="0 0 48 44" fill="none" aria-hidden="true">
-      <path
-        d="M37 4c1-1 3-1 4 0l3 4c1 1 1 2 0 3l-8 7c4 13-8 24-19 23C7 40 1 33 3 25 5 14 17 7 29 11Z"
-        fill="currentColor"
-      />
-      <g fill="white">
-        <circle cx="14" cy="24" r="3.05" />
-        <circle cx="23" cy="19" r="3.05" />
-        <circle cx="20" cy="32" r="3.05" />
-        <circle cx="29" cy="26" r="3.05" />
-      </g>
-      <path d="M8 2Q9 7 14 8Q9 9 8 14Q7 9 2 8Q7 7 8 2Z" fill="#eab358" />
-    </svg>
+    <span className="bemaster-brand">
+      <img src={logo} alt="" width="42" height="42" />
+      <span>BeMaster</span>
+    </span>
   );
 }
 

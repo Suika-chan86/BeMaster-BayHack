@@ -20,12 +20,10 @@
   }
   header {
     justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
     border-bottom: 1px solid #b8c9bc;
     padding-bottom: 18px;
-  }
-  strong {
-    font-size: 22px;
-    letter-spacing: -1px;
   }
   span {
     color: #99501d;
