@@ -7,6 +7,7 @@ import {
   Heart,
   History,
   House,
+  Mic,
   Settings,
   Unplug,
 } from "lucide-react";
@@ -23,6 +24,7 @@ import "./style.css";
 import "./controls.css";
 import "./diagnostics.css";
 import "./home.css";
+import "./coach/coach.css";
 
 function Studio() {
   const p = usePractice();
@@ -59,7 +61,7 @@ function Studio() {
     like((list) => (list.includes(id) ? list.filter((key) => key !== id) : [...list, id]));
   }
   function open(type: Panel) {
-    if (!["display", "sound", "settings"].includes(type)) p.pause();
+    if (!["display", "sound", "settings", "coach"].includes(type)) p.pause();
     setPanel(type);
   }
   function save(change: Partial<Display>) {
@@ -190,6 +192,16 @@ function Studio() {
                 {p.song.bars.length} 小节
               </p>
             </div>
+            <button
+              type="button"
+              className="coach-launch"
+              onClick={() => open("coach")}
+              aria-label="语音教练"
+              aria-haspopup="dialog"
+            >
+              <Mic size={18} />
+              <span>语音教练</span>
+            </button>
             <div className="modes">
               <button
                 type="button"

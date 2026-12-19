@@ -59,6 +59,18 @@ npm.cmd run check
 
 确认导入没有报错、导出的 skipped 为空，且曲谱与网站清单一致再提交。若需更新 Schema，执行 `.\.venv\Scripts\python.exe -m bemaster.score schemas skills/score-to-actions/references`。
 
+## 语音教练
+
+使用项目的本机地址打开[练习室](http://127.0.0.1:8000/#practice)。需要 Uvicorn 托管语音服务。改过 Python 后请重启服务。仅静态部署时可以使用快捷按钮和文字指令。
+
+- **离线识别**使用 Windows PowerShell 5.1 和中文桌面语音识别引擎。未安装或权限不足时可用文字输入。每次点击只识别一句，低置信度、混合指令或未知结果需要重新表述。只有浏览器提供本地中文语音时可以朗读回复。
+- **云端识别**使用[面壁智能开放平台](https://platform.modelbest.cn/)国内站的 MiniCPM-o 4.5 Realtime。可以在启动 Python 前设置环境变量 `MAP_API_KEY`，也可在项目根目录通过 PowerShell 执行 `.\scripts\set-coach-key.ps1`。脚本将密钥以明文写入 Git 已忽略的本机文件 `data/map.key`，仅适用于个人电脑。不要上传、打包或分享该文件。环境变量优先。重新打开语音教练即可重新检查文件，面板检测到密钥不表示已验证服务权限。
+- **使用范围**仅在主动选择 MiniCPM 云端并点说话时，将本次音频经 Python 发给面壁智能，服务商的处理规则和计费按所用账号约定。应用不保存原始音频，不向模型发送练习记录。关闭弹窗或隐藏网页会取消本次识别。服务不可用时手动切回本机，音频不会转投其他服务。
+
+云端按[音频双工协议](https://minicpmo45.modelbest.cn/docs/zh/realtime-api/audio/)调用。浏览器仅连接本机 `/api/coach/realtime`，Python 负责鉴权和 16 kHz 单声道 PCM 转换。每次会话处理一个指令，模型只返回限定标签。网页根据当前曲谱生成讲解，独立复练中禁止显示指法。语音无法开始播放、恢复播放或使能设备。
+
+验收时选《小星星》第 2 小节，说「把这一小节再放慢一点」。应只循环第 2 小节，基础速度由 80 降至 75 BPM，等待点击播放。接着说「继续播放」应提示手动操作。自动化测试使用模拟的云端消息，真实鉴权和识别需用个人密钥另验。
+
 ## 发布静态练习室
 
 在项目根目录执行 `npm.cmd run build:pages`。把 `build/pages/` 里的文件直接放在站点根目录或项目子目录，确保入口是 `index.html`。脚本和图标使用相对路径。这个版本只运行浏览器模拟练习，不提供依赖 Python 的 `/?check` 入口。日常本地自检仍用 `npm.cmd run build` 生成的 `dist/`。

@@ -1,11 +1,13 @@
 import { Check, ChevronRight, Heart, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Cover } from "./Art";
+import { Coach } from "./coach/Coach";
 import { songs } from "./music";
 import type { Display, Panel } from "./Score";
 import type { Practice } from "./usePractice";
 
 const names = {
+  coach: "语音教练",
   library: "曲谱库",
   history: "练习记录",
   record: "标记小节",
@@ -51,6 +53,7 @@ export function Panels({ panel, p, close, display, save, liked }: Props) {
   return (
     <dialog
       ref={modal}
+      className={panel === "coach" ? "coach-panel" : undefined}
       aria-labelledby="dialog-title"
       onCancel={close}
       onPointerDown={(e) => {
@@ -64,6 +67,14 @@ export function Panels({ panel, p, close, display, save, liked }: Props) {
             <X />
           </button>
         </div>
+        {panel === "coach" && (
+          <Coach
+            p={p}
+            hints={display.hints && !p.independent}
+            setHints={(hints) => save({ hints })}
+            close={close}
+          />
+        )}
         {panel === "library" && (
           <>
             <Toggle label="只看收藏" on={savedOnly} change={() => filter(!savedOnly)} />

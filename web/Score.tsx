@@ -24,7 +24,16 @@ export type Display = {
   hints: boolean;
 };
 export type Panel =
-  "library" | "settings" | "history" | "device" | "loop" | "record" | "tempo" | "sound" | "display";
+  | "coach"
+  | "library"
+  | "settings"
+  | "history"
+  | "device"
+  | "loop"
+  | "record"
+  | "tempo"
+  | "sound"
+  | "display";
 export type OpenPanel = (type: Panel) => void;
 
 export function Score({
