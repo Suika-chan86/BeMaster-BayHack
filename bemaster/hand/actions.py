@@ -78,11 +78,16 @@ def lower(hand: Calibration, finger: Finger) -> dict[int, int]:
     return {i: hand.joints[i - 1].down for i in CHANNELS[finger]}
 
 
-def apply_holes(hand: Calibration, target: Holes, previous: Holes | None = None) -> dict[int, int]:
-    """A first frame includes support. A re-attack or left-only change sends nothing."""
-    goals = {} if previous else lower(hand, "RR") | lower(hand, "RP")
+def changes(target: Holes, previous: Holes | None = None) -> dict[int, str]:
+    """Physical channel endpoint names, shared by exports and live control."""
+    goals = {} if previous else {3: "down", 4: "down"}
     for finger in PLAYING:
         bit = getattr(target, finger)
         if previous is None or bit != getattr(previous, finger):
-            goals.update((lower if bit else lift)(hand, finger))
-    return goals
+            goals.update(dict.fromkeys(CHANNELS[finger], "down" if bit else "up"))
+    return dict(sorted(goals.items()))
+
+
+def apply_holes(hand: Calibration, target: Holes, previous: Holes | None = None) -> dict[int, int]:
+    """A first frame includes support. A re-attack or left-only change sends nothing."""
+    return {i: getattr(hand.joints[i - 1], name) for i, name in changes(target, previous).items()}

@@ -17,6 +17,7 @@ ORDER = ("LM", "LI", "RI", "RM", "LT", "RT")
 class Playback(Data):
     op: Literal["prepare"]
     confirm: Literal["unworn-TPF"]
+    song: Label
     calibration: Label
     fingering: Label
     bpm: float = Field(ge=20, le=400)

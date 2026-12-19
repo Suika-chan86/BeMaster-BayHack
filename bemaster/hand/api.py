@@ -15,6 +15,7 @@ from bemaster.score.models import Data
 
 from .actions import Calibration
 from .bus import Bus
+from .catalog import verify
 from .session import Session
 from .timeline import Playback
 
@@ -142,7 +143,10 @@ async def hand_control(socket: WebSocket):
         elif msg == {"op": "inspect"}:
             result = await asyncio.to_thread(inspect)
         else:
-            session = Session(load(), Playback.model_validate(msg))
+            hand = load()
+            playback = Playback.model_validate(msg)
+            verify(playback)
+            session = Session(hand, playback)
             running = True
             await stream(socket, session)
             running = False

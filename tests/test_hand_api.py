@@ -10,13 +10,14 @@ from bemaster.hand import api, session
 HEADERS = {"origin": "http://127.0.0.1:8000", "host": "127.0.0.1:8000"}
 RUN = {
     "op": "prepare",
+    "song": "star",
     "confirm": "unworn-TPF",
     "calibration": "fixture",
-    "fingering": "test",
+    "fingering": "pendant-c-v1",
     "bpm": 60,
-    "shapes": ["111111"],
+    "shapes": ["111111", "111111", "011011", "011011"],
     "start": 0,
-    "repeat": None,
+    "repeat": 0,
 }
 
 
@@ -45,6 +46,7 @@ def test_origin_and_calibration_required(client):
 
 @pytest.fixture
 def events(hand, monkeypatch):
+    hand.fingering = RUN["fingering"]
     api.CONFIG.write_text(hand.model_dump_json())
     history = []
 
@@ -82,6 +84,9 @@ def test_read_only_and_invalid_request(client, events):
     assert events == ["open", "inspect", "close"]
     for patch in [
         {"shapes": ["123"]},
+        {"shapes": ["000000"] * 4},
+        {"song": "absent"},
+        {"repeat": None},
         {"calibration": "old"},
         {"confirm": False},
         {"bpm": float(0)},

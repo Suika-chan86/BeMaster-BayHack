@@ -11,6 +11,7 @@ from bemaster.hand.timeline import Playback, schedule
 def playback(*shapes, **changes):
     params = {
         "op": "prepare",
+        "song": "test",
         "confirm": "unworn-TPF",
         "calibration": "fixture",
         "fingering": "test",

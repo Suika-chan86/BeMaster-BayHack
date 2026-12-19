@@ -143,6 +143,7 @@ export function useHand() {
   }
 
   function prepare(
+    song: string,
     notes: Note[],
     start: number,
     length: number,
@@ -155,6 +156,7 @@ export function useHand() {
     connect(
       {
         op: "prepare",
+        song,
         confirm: "unworn-TPF",
         calibration: state.calibration,
         fingering: fingeringVersion,

@@ -170,7 +170,10 @@ export function usePractice() {
         return () => (ctx.state === "running" ? elapsed() : Number.NaN);
       };
       if (linked)
-        hand.prepare(notes, start, length, loop, tempo, { start: beginAudio, abort: pause });
+        hand.prepare(song.id, notes, start, length, loop, tempo, {
+          start: beginAudio,
+          abort: pause,
+        });
       else beginAudio();
     } catch (error) {
       pause();
