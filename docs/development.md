@@ -20,6 +20,8 @@ npm.cmd run build
 
 ## 当天开工
 
+**制作产品官网**，运行 `npm.cmd run build:site`，目录为 `build/website/`。首页、四拍试听和内嵌三维版见[官网接入与发布说明](website.md)。下文的 `dist/` 和 `build/pages/` 只包含练习应用。
+
 **只看演示或改 Python**，在一个终端启动服务。它会托管上次构建的 `dist/`，运行时无需启动 Node。修改网页后要再执行一次 `npm.cmd run build`。如果启动时还没有 `dist/index.html`，构建后重启服务。
 
 ```powershell
@@ -55,6 +57,7 @@ $db = "build/repertoire-$([guid]::NewGuid()).sqlite3"
 .\.venv\Scripts\python.exe -X utf8 -m bemaster.score --db $db catalog
 .\.venv\Scripts\python.exe -m pytest -q
 npm.cmd run check
+npm.cmd run build:site
 ```
 
 确认导入没有报错、导出的 skipped 为空，且曲谱与网站清单一致再提交。若需更新 Schema，执行 `.\.venv\Scripts\python.exe -m bemaster.score schemas skills/score-to-actions/references`。
