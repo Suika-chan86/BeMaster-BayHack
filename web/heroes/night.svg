@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1050 320" fill="none">
+<title>小星星 · 月光湖</title>
+<defs>
+  <linearGradient id="fade">
+    <stop stop-color="#e3ebfb"/><stop offset=".19" stop-color="#e3ebfb" stop-opacity=".98"/><stop offset=".55" stop-color="#e3ebfb" stop-opacity="0"/>
+  </linearGradient>
+  <path id="spark" d="M0-13Q1-2 10 0Q1 2 0 13Q-1 2-10 0Q-1-2 0-13"/>
+  <path id="note" d="M0 0c-5-7-21-1-20 8 1 10 20 5 20-5v-27q9 4 10 12 2-10-10-21h-4V0Z"/>
+  <filter id="texture"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/></filter>
+  <linearGradient id="sky" x2="0" y2="1">
+    <stop stop-color="#193568"/><stop offset=".45" stop-color="#5269a6"/><stop offset=".68" stop-color="#af98c4"/><stop offset="1" stop-color="#f9bc96"/>
+  </linearGradient>
+  <radialGradient id="halo"><stop stop-color="#fef0ae" stop-opacity=".84"/><stop offset=".55" stop-color="#ffdead" stop-opacity=".29"/><stop offset="1" stop-color="#fbafb9" stop-opacity="0"/></radialGradient>
+  <linearGradient id="moon" x2=".6" y2="1"><stop stop-color="#fffdea"/><stop offset=".58" stop-color="#ffedaf"/><stop offset="1" stop-color="#ffc561"/></linearGradient>
+  <linearGradient id="water" x2="0" y2="1"><stop stop-color="#d2b3c9"/><stop offset=".35" stop-color="#787ec1"/><stop offset="1" stop-color="#27396c"/></linearGradient>
+  <linearGradient id="gold" x2=".6" y2="1"><stop stop-color="#fffed6"/><stop offset=".56" stop-color="#ffe581"/><stop offset="1" stop-color="#ffa549"/></linearGradient>
+  <path id="star" d="M0-33Q4-34 12-12L31-10Q37-9 33-4L18 10L22 29Q23 36 16 32L0 23L-19 32Q-25 34-23 27L-19 9L-34-5Q-39-11-31-11L-11-13Q-4-33 0-33Z"/>
+  <path id="tree" d="M0-78-10-46-6-48-16-30-10-32-21-13-14-14-24 1H24L14-14 21-13 10-32 16-30 6-48 10-46Z"/>
+  <pattern id="stars" width="207" height="137" patternUnits="userSpaceOnUse" fill="#ffefc2">
+    <circle cx="31" cy="47" r="1.4"/><circle cx="17" cy="99" r="1"/><circle cx="118" cy="50" r="1.3"/><circle cx="125" cy="94" r="2"/><circle cx="145" cy="13" r="1.2"/><circle cx="57" cy="116" r="1.3"/><circle cx="195" cy="79" r="1.2"/><circle cx="94" cy="18" r="1.5"/><circle cx="181" cy="108" r="1"/>
+    <use href="#spark" transform="translate(72 74) scale(.37)"/><use href="#spark" transform="translate(185 29) scale(.47)"/>
+  </pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0h1050v320H0z"/>
+<path d="M0 0H1050V216H0Z" fill="url(#stars)"/>
+<circle cx="725" cy="126" r="221" fill="url(#halo)"/>
+<g stroke="#ffedbe" stroke-linecap="round">
+  <path d="M387 128Q451 84 539 62M730 63Q870 13 939 1" opacity=".46"/>
+  <path d="M413 113Q435 98 479 80" stroke-width="3"/>
+  <path d="M867 19l57 38 39-14 27 31 44-40" opacity=".6"/>
+</g>
+<g fill="#fff7c7">
+  <circle cx="867" cy="19" r="3"/><circle cx="924" cy="57" r="4"/><circle cx="963" cy="43" r="3"/><circle cx="990" cy="74" r="3"/><circle cx="1034" cy="34" r="4"/>
+  <use href="#spark" x="416" y="111"/><use href="#spark" x="587" y="38"/><use href="#spark" x="824" y="128"/>
+</g>
+<path d="M684 26C557 70 611 237 738 213Q802 201 823 143C723 194 651 114 684 26Z" fill="url(#moon)" stroke="#fff8d8" stroke-width="2"/>
+<path d="M655 48Q607 106 651 167M668 183Q695 201 729 200" stroke="white" stroke-linecap="round" stroke-width="4" opacity=".66"/>
+<g fill="url(#gold)">
+  <use href="#star" transform="translate(752 89) rotate(13) scale(1.33)"/>
+  <use href="#star" transform="translate(551 117) rotate(-16) scale(.54)"/>
+  <use href="#star" transform="translate(883 143) rotate(9) scale(.68)"/>
+  <use href="#note" transform="translate(597 87) rotate(-13) scale(.75)"/>
+  <use href="#note" transform="translate(848 86) rotate(18) scale(1.02)"/>
+  <use href="#note" transform="translate(478 153) rotate(14) scale(.6)"/>
+</g>
+<path d="M744 56L760 78 789 89 758 89 742 114 740 94 713 86 740 81Z" fill="#fffcd9" opacity=".42"/>
+<path d="M197 201Q330 113 420 178T620 193Q676 200 745 210C842 241 889 118 968 157L1050 117V245H0Z" fill="#7d74aa"/>
+<path d="M236 192Q318 125 428 195Q519 155 592 196L704 229 835 203Q917 168 983 185L1050 146V249H0Z" fill="#46578b"/>
+<path d="M180 162Q285 121 464 216L578 233Q759 270 893 208L1050 183V276H180Z" fill="#304579"/>
+<path d="M0 235H1050V320H0Z" fill="url(#water)"/>
+<g fill="#ffe393">
+  <path d="M599 235H810L693 239 767 242 661 245 719 241ZM663 251L748 249 709 253 775 257 636 255 673 254ZM618 265L703 261 752 264 694 267 615 267ZM661 277L741 274 701 279Z"/>
+  <path d="M488 245h71l-44 3ZM780 267h64l-41 2ZM566 282l88 2h-69Z"/>
+</g>
+<path d="M0 211Q320 179 523 261L756 308Q998 201 1050 198V320H0Z" fill="#273965"/>
+<g fill="#22355f"><use href="#tree" x="484" y="253"/><use href="#tree" transform="translate(521 261) scale(.67)"/><use href="#tree" x="937" y="257"/><use href="#tree" transform="translate(1008 239) scale(1.43)"/></g>
+<path d="M0 240Q353 183 616 293Q721 340 940 247L1050 222V320H0Z" fill="#132b4c"/>
+<g fill="#162d4b"><use href="#tree" transform="translate(371 278) scale(1.55)"/><use href="#tree" x="413" y="291"/><use href="#tree" x="887" y="279"/><use href="#tree" transform="translate(976 270) scale(1.92)"/><use href="#tree" transform="translate(1040 270) scale(2.3)"/></g>
+<g fill="#fbe7a6"><circle cx="478" cy="259" r="2.1"/><circle cx="544" cy="286" r="3.1"/><circle cx="609" cy="290" r="2.4"/><circle cx="449" cy="231" r="3"/><circle cx="831" cy="282" r="2"/><circle cx="902" cy="242" r="2.4"/><circle cx="934" cy="229" r="2.2"/></g>
+<path filter="url(#texture)" opacity=".09" d="M0 0h1050v320H0z"/>
+<path fill="url(#fade)" d="M0 0h1050v320H0z"/>
+</svg>

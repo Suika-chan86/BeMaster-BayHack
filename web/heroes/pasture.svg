@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1050 320" fill="none">
+<title>玛丽有只小羊羔 · 春日牧场</title>
+<defs>
+  <linearGradient id="fade">
+    <stop stop-color="#f1f6d8"/><stop offset=".19" stop-color="#f1f6d8" stop-opacity=".98"/><stop offset=".55" stop-color="#f1f6d8" stop-opacity="0"/>
+  </linearGradient>
+  <path id="spark" d="M0-13Q1-2 10 0Q1 2 0 13Q-1 2-10 0Q-1-2 0-13"/>
+  <path id="note" d="M0 0c-5-7-21-1-20 8 1 10 20 5 20-5v-27q9 4 10 12 2-10-10-21h-4V0Z"/>
+  <filter id="texture"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/></filter>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#98dcd9"/><stop offset=".54" stop-color="#fff5c2"/><stop offset="1" stop-color="#fcdea3"/></linearGradient>
+<linearGradient id="grass" x2="0" y2="1"><stop stop-color="#badf76"/><stop offset="1" stop-color="#6eaf54"/></linearGradient>
+<radialGradient id="wool" cx=".45" cy=".28" r=".8"><stop stop-color="#fffef0"/><stop offset=".72" stop-color="#fff9dd"/><stop offset="1" stop-color="#e1cb98"/></radialGradient>
+<path id="tree" d="M0 0C-49-8-27-90 0-113Q27-94 35-51Q46 2 0 0Z"/>
+<g id="flower" fill="#fffbe3">
+  <ellipse cy="-7" rx="4" ry="7"/><ellipse cy="7" rx="4" ry="7"/>
+  <ellipse cx="-7" rx="7" ry="4"/><ellipse cx="7" rx="7" ry="4"/>
+  <circle r="4" fill="#fbb330"/>
+</g>
+<g id="fence" fill="#e5b477" stroke="#fff4cc" stroke-width="2"><path d="M0-9L8-18L16-9V53H0Z"/><path d="M0 0H62V10H0ZM0 25H62V35H0Z"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h1050v320H0z"/>
+<circle cx="499" cy="118" r="69" fill="#fffaa8"/>
+<g fill="#fffef0"><path d="M257 85Q305 70 328 76C356 27 441 30 447 74L568 89ZM713 49Q754 37 785 39Q817-16 874 28Q931 15 951 50ZM460 116Q484 106 495 112Q526 83 555 108L614 115Z"/></g>
+<path d="M0 115Q198 69 348 119T600 147Q702 81 872 144L1050 82V320H0Z" fill="#8ac6a5"/>
+<path d="M0 193Q300 83 535 158Q712 192 862 134T1050 108V320H0Z" fill="#6aa980"/>
+<g transform="translate(935 128)">
+  <path fill="#fff3cf" d="M-35-41L-29-102H12L23-32Z" transform="translate(14 84)"/>
+  <path fill="#f3cc8e" d="M5-21H29L38 38H20Z"/>
+  <path fill="#ca5b40" d="M-26-14L6-49L39-14Z"/>
+  <path fill="#445f53" d="M-5 0H4V14H-5Z"/>
+  <g transform="translate(6 -19) rotate(39)" stroke="#986047" stroke-width="2.6" fill="#fff8dc">
+    <path id="blade" d="M0 0V-57H-13V-22L0-15Z"/>
+    <use href="#blade" transform="rotate(90)"/><use href="#blade" transform="rotate(180)"/><use href="#blade" transform="rotate(270)"/>
+    <circle r="5" fill="#e39252"/>
+  </g>
+</g>
+<use href="#tree" transform="translate(1021 160) scale(.86)" fill="#3b8d68"/>
+<path d="M0 190Q349 96 539 171Q702 235 900 161L1050 137V320H0Z" fill="#a9cd56"/>
+<path d="M0 211Q269 128 605 194T1050 150V320H0Z" fill="#75ad49"/>
+<path d="M0 240Q459 95 762 185Q882 215 1050 164V320H0Z" fill="url(#grass)"/>
+<g transform="translate(825 198) rotate(-9)"><use href="#fence"/><use href="#fence" x="62"/><use href="#fence" x="124"/><use href="#fence" x="186"/></g>
+<path d="M0 202Q441 287 603 225C777 169 847 258 1050 186V320H0Z" fill="#72b660"/>
+<ellipse cx="733" cy="260" rx="119" ry="13" fill="#528c49" opacity=".73"/>
+<g stroke="#484444" stroke-width="17" stroke-linecap="round"><path d="M646 207L643 248M681 212L679 255M747 211L752 253M773 200L784 248"/></g>
+<path fill="url(#wool)" d="M615 154C573 171 575 121 612 135Q604 102 642 103C640 65 694 59 704 83Q749 54 771 96C800 95 814 124 797 152C822 175 802 209 778 207Q772 241 738 227Q711 261 682 231Q653 250 636 220C596 227 577 180 615 154Z"/>
+<g transform="rotate(10 768 138)">
+  <path d="M729 130Q682 111 678 141Q685 167 725 146M807 113Q853 91 861 118Q863 144 804 140" fill="#46474c"/>
+  <path d="M718 136Q683 124 690 144Q695 149 718 136M818 123Q855 106 850 121Q845 133 818 123" fill="#e98e83"/>
+  <path d="M717 124Q709 80 767 82C851 71 836 182 786 199C742 216 706 180 717 124Z" fill="#40424a"/>
+  <path d="M721 128C685 128 696 89 718 90C712 56 756 48 771 67C802 45 834 66 825 89C863 99 832 138 806 118Q790 139 769 119Q745 142 721 128Z" fill="url(#wool)"/>
+  <g fill="#fffcef"><ellipse cx="747" cy="149" rx="5" ry="7"/><ellipse cx="797" cy="143" rx="5" ry="7"/></g>
+  <ellipse cx="733" cy="166" rx="9" ry="4" fill="#e88981"/><ellipse cx="811" cy="159" rx="9" ry="4" fill="#e88981"/>
+  <path d="M759 171Q773 185 786 167" stroke="#ffeed6" stroke-width="3.5" stroke-linecap="round"/>
+</g>
+<g fill="#248065">
+  <use href="#note" transform="translate(583 76) rotate(-14) scale(.91)"/>
+  <use href="#note" transform="translate(867 76) rotate(17) scale(.67)"/>
+  <path d="M514 133V92l39-12v44c-4 10-23 10-20-1q1-7 16-7V92L518 101V135C513 150 492 148 495 138Q497 130 514 129Z"/>
+</g>
+<path fill="#377c58" d="M0 264Q272 145 521 241L678 320H0ZM770 320Q883 229 1050 221V320Z"/>
+<path fill="#245f50" d="M0 274Q397 201 587 320H0ZM809 320Q887 270 1050 246V320Z"/>
+<use href="#flower" transform="translate(526 250) rotate(18) scale(1.2)"/><use href="#flower" x="472" y="216"/>
+<use href="#flower" transform="translate(567 293) rotate(-17) scale(1.3)"/><use href="#flower" x="910" y="240"/>
+<use href="#flower" transform="translate(1022 225) rotate(25) scale(1.4)"/><use href="#flower" transform="translate(595 230) scale(.65)"/>
+<g fill="#ffdc70"><circle cx="482" cy="276" r="6"/><circle cx="585" cy="257" r="5"/><circle cx="843" cy="250" r="6"/><circle cx="879" cy="233" r="5"/><circle cx="762" cy="288" r="4"/><circle cx="615" cy="286" r="5"/></g>
+<path filter="url(#texture)" opacity=".09" d="M0 0h1050v320H0z"/>
+<path fill="url(#fade)" d="M0 0h1050v320H0z"/>
+</svg>
