@@ -1,0 +1,239 @@
+"""Wire-level CP210x double. No serial devices are enumerated or opened."""
+
+from struct import pack
+from types import SimpleNamespace
+
+import pytest
+
+from bemaster.hand import bus
+
+
+class Wire:
+    def __init__(self):
+        self.memory = {i: bytearray(87) for i in range(1, 7)}
+        for i, r in self.memory.items():
+            r[3:6] = bytes((9, 2, i))
+            r[11:20] = pack("<HBBB HBB", 4095, 70, 85, 45, 1000, 108, 36)
+            r[30] = r[55] = 1
+            r[35:37] = bytes((30, 90))
+            r[48:50] = pack("<H", 500 if i == 4 else 1000)
+            r[56:58] = pack("<H", 1000 + i)
+            r[62:64] = bytes((60, 29))
+            r[82:86] = bytes((50, 1, 160, 250))
+        self.reply = b""
+        self.writes = []
+        self.offline = set()
+        self.auto = {1, 3, 5}
+        self.corrupt = False
+        self.closed = False
+
+    def reset_input_buffer(self):
+        self.reply = b""
+
+    def write(self, packet):
+        assert not self.closed
+        assert packet[:2] == b"\xff\xff"
+        assert sum(packet[2:]) % 256 == 255
+        i, size, op, addr, width = packet[2:7]
+        assert size == len(packet) - 4
+        if op == 2:
+            assert len(packet) == 8
+            body = bytes((i, width + 2, 0)) + self.memory[i][addr : addr + width]
+            if i not in self.offline:
+                self.reply = b"\xff\xff" + body + bytes(((~sum(body) & 255) ^ self.corrupt,))
+        else:
+            assert i == 254 and op == 0x83
+            assert {40: 1, 41: 7, 48: 2}[addr] == width
+            rows = {}
+            for j in range(7, len(packet) - 1, width + 1):
+                device = packet[j]
+                data = packet[j + 1 : j + 1 + width]
+                assert device not in rows and len(data) == width
+                rows[device] = data
+                if device in self.offline:
+                    continue
+                r = self.memory[device]
+                r[addr : addr + width] = data
+                if addr == 41:
+                    assert r[44:46] == bytes(2)
+                    assert r[41] and r[46:48] != bytes(2)
+                    if device in self.auto:
+                        r[40] = 1
+                    r[56:58] = r[42:44]
+            self.writes.append((addr, rows))
+        return len(packet)
+
+    def read(self, size):
+        assert len(self.reply) in (0, size)
+        return self.reply
+
+    def close(self):
+        self.closed = True
+
+
+@pytest.fixture
+def wire(monkeypatch):
+    wire = Wire()
+    cp = SimpleNamespace(vid=0x10C4, pid=0xEA60, device="mock", serial_number="unique")
+    monkeypatch.setattr(bus.list_ports, "comports", lambda: [cp])
+
+    def connect(port, baud, *, exclusive, timeout, write_timeout):
+        assert port == "mock" and baud == 115200 and exclusive and timeout and write_timeout
+        return wire
+
+    monkeypatch.setattr(bus.serial, "Serial", connect)
+    monkeypatch.setattr(bus, "time", SimpleNamespace(sleep=lambda _: None, monotonic=lambda: 1.0))
+    return wire
+
+
+@pytest.fixture
+def axes():
+    return [bus.Axis(i, 1000 + i, 980, 1200, 90, 90, 90) for i in range(1, 7)]
+
+
+@pytest.fixture
+def hand(wire):
+    return bus.Bus("mock", "unique")
+
+
+def test_identity_and_read_only_scan(wire):
+    for port, serial in [("other", "unique"), ("mock", "other"), ("mock", "")]:
+        with pytest.raises(ValueError, match="CP210x"):
+            bus.Bus(port, serial)
+    hand = bus.Bus("mock", "unique")
+    assert hand.inspect() == {i: 1000 + i for i in range(1, 7)}
+    hand.close()
+    assert not wire.writes and wire.closed
+
+
+@pytest.mark.parametrize(
+    "addr,value",
+    [
+        (3, 7),
+        (6, 2),
+        (9, 251),
+        (14, 59),
+        (18, 0),
+        (19, 4),
+        (30, 2),
+        (33, 1),
+        (35, 0),
+        (40, 1),
+        (55, 0),
+        (56, 0),
+        (58, 1),
+        (62, 49),
+        (63, 50),
+        (64, 1),
+        (65, 1),
+        (66, 1),
+        (82, 0),
+        (84, 255),
+        (85, 0),
+    ],
+)
+def test_reject_before_any_write(hand, wire, axes, addr, value):
+    if addr == 9:
+        wire.memory[6][10] = 3  # Hardware minimum 1019 exceeds the measured pose.
+    wire.memory[6][addr] = value
+    with pytest.raises(ValueError, match="ID 6"):
+        hand.prepare(axes, lambda: None)
+    hand.close()
+    assert not wire.writes
+
+
+def test_reject_bad_calibration(hand, wire, axes):
+    for args in [
+        (True, 1000, 0, 1100, 10, 10, 10),
+        (1, 1000, 0, 999, 10, 10, 10),
+        (1, 1000, 0, 1100, 91, 1, 1),
+        (1, 1000, 0, 1100, 1, 1, 0),
+    ]:
+        with pytest.raises(ValueError):
+            bus.Axis(*args)
+    with pytest.raises(ValueError, match="唯一"):
+        hand.prepare(axes[:-1] + [axes[0]], lambda: None)
+    wire.memory[3][85] = 1
+    with pytest.raises(ValueError, match="下限"):
+        hand.prepare(axes, lambda: None)
+    assert not wire.writes
+
+
+def test_preset_sync_feedback_and_restore(hand, axes, wire):
+    hand.prepare(axes, lambda: None)
+    soft, preset, enable, caps = wire.writes
+    assert soft == (48, dict.fromkeys(range(1, 7), pack("<H", 80)))
+    assert preset == (41, {i: pack("<BHHH", 5, 1000 + i, 0, 150) for i in range(1, 7)})
+    assert enable == (40, dict.fromkeys((2, 4, 6), b"\x01"))
+    assert caps == (48, {i: pack("<H", 450 if i == 4 else 900) for i in range(1, 7)})
+    hand.move({1: 1080, 5: 1010, 6: 990})
+    assert wire.writes[-1] == (
+        41,
+        {i: pack("<BHHH", 225, pos, 0, 7200) for i, pos in [(1, 1080), (5, 1010), (6, 990)]},
+    )
+    assert hand.feedback() == {1: 1080, 2: 1002, 3: 1003, 4: 1004, 5: 1010, 6: 990}
+    hand.release()
+    with pytest.raises(ValueError, match="停机"):
+        hand.move({1: 1001})
+    hand.close()
+    assert wire.writes[-2] == (40, dict.fromkeys(range(1, 7), b"\0"))
+    assert wire.writes[-1] == (48, {i: pack("<H", 500 if i == 4 else 1000) for i in range(1, 7)})
+    assert wire.closed
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [{0: 1010}, {7: 1010}, {True: 1010}, {1: 1201}, {1: 979}, {1: 1020.0}, {5: 1010}, {6: 1010}],
+)
+def test_bad_targets_release_without_motion(hand, wire, axes, bad):
+    hand.prepare(axes, lambda: None)
+    with pytest.raises(ValueError):
+        hand.move(bad)
+    assert sum(addr == 41 for addr, _ in wire.writes) == 1
+    assert all(not r[40] for r in wire.memory.values())
+
+
+def test_cancel_after_preset(hand, wire, axes):
+    def cancel():
+        if len(wire.writes) >= 2:
+            raise RuntimeError("stop")
+
+    with pytest.raises(RuntimeError, match="stop"):
+        hand.prepare(axes, cancel)
+    assert all(not r[40] for r in wire.memory.values())
+
+
+@pytest.mark.parametrize("addr,value", [(40, 0), (41, 99), (48, 0), (56, 0), (65, 32)])
+def test_feedback_fault_releases_all(hand, wire, axes, addr, value):
+    hand.prepare(axes, lambda: None)
+    wire.memory[3][addr] = value
+    with pytest.raises(ValueError, match="ID 3"):
+        hand.feedback()
+    assert all(not r[40] for r in wire.memory.values())
+
+
+def test_sustained_output(hand, wire, axes):
+    hand.prepare(axes, lambda: None)
+    wire.memory[3][60:62] = pack("<H", 900 | (1 << 10))
+    hand.feedback()
+    bus.time.monotonic = lambda: 1.3
+    with pytest.raises(ValueError, match="持续高输出"):
+        hand.feedback()
+    assert all(not r[40] for r in wire.memory.values())
+
+
+def test_corrupt_packet_before_preset(hand, axes, wire):
+    wire.corrupt = True
+    with pytest.raises(ValueError, match="校验"):
+        hand.prepare(axes, lambda: None)
+    assert not wire.writes
+
+
+def test_disconnect_attempts_release_on_all_without_restoring_caps(hand, axes, wire):
+    hand.prepare(axes, lambda: None)
+    wire.offline.add(1)
+    with pytest.raises(RuntimeError, match="切断动力"):
+        hand.close()
+    assert wire.closed
+    assert all(not wire.memory[i][40] for i in range(2, 7))
+    assert wire.writes[-1] == (40, dict.fromkeys(range(1, 7), b"\0"))
