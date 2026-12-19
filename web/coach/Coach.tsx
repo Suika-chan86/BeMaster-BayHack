@@ -34,18 +34,9 @@ export function Coach({
   close: () => void;
 }) {
   const [phase, setPhase] = useState<Phase>("idle");
-  const [cloud, setCloud] = useState(false);
-  const [status, setStatus] = useState<{ available: boolean; mapReady: boolean }>();
-  const [notice, setNotice] = useState("正在检查本机语音组件…");
-  const unavailable =
-    notice ||
-    (cloud
-      ? status?.mapReady
-        ? ""
-        : "请先在本机配置 MAP_API_KEY"
-      : status?.available
-        ? ""
-        : "本机中文识别未就绪。");
+  const [status, setStatus] = useState<Awaited<ReturnType<typeof readiness>>>();
+  const cloud = status?.mapReady === true;
+  const available = cloud || status?.available;
   const [value, setValue] = useState("");
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
@@ -59,13 +50,10 @@ export function Coach({
     const controller = new AbortController();
     readiness(controller.signal)
       .then((response) => {
-        if (!controller.signal.aborted) {
-          setNotice("");
-          setStatus(response);
-        }
+        if (!controller.signal.aborted) setStatus(response);
       })
       .catch(() => {
-        if (!controller.signal.aborted) setNotice("请在本机服务中使用语音输入。");
+        if (!controller.signal.aborted) setStatus({ available: false, mapReady: false });
       });
     const refresh = () => setVoice(localVoice());
     const hidden = () => {
@@ -126,7 +114,7 @@ export function Coach({
     pending.current = token;
     setQuestion("");
     setAnswer("");
-    setPhase("permission");
+    setPhase(cloud ? "connecting" : "permission");
     try {
       const result = await listen(token.signal, cloud, {
         connecting: () => setPhase("connecting"),
@@ -141,14 +129,19 @@ export function Coach({
       if (!token.signal.aborted && !document.hidden) submit(result.text, result.intent);
     } catch (error) {
       if (token.signal.aborted) return;
-      const denied = error instanceof DOMException && error.name === "NotAllowedError";
-      setAnswer(
-        denied
-          ? "麦克风权限未开启。可在浏览器中允许录音，或用下方按钮。"
-          : cloud
-            ? "MiniCPM 暂时无法识别，请检查密钥和网络，或切回本机识别。"
-            : "暂时无法识别。请检查麦克风和本机服务，或输入文字。",
-      );
+      if (error instanceof DOMException && error.name === "NotAllowedError") {
+        setAnswer("请在浏览器中允许使用麦克风，或在下方打字。");
+      } else if (error instanceof DOMException && error.name === "NotFoundError") {
+        setAnswer("没有找到麦克风。请连接麦克风后再试，或在下方打字。");
+      } else if (error instanceof DOMException && error.name === "NotReadableError") {
+        setAnswer("麦克风暂时无法使用，请检查是否有其他应用正在占用。");
+      } else if (cloud && status?.available) {
+        // Only the next explicit tap may start a fresh recording. Never replay the failed turn.
+        setStatus({ available: true, mapReady: false });
+        setAnswer("刚才没能连上。请再点一次麦克风，这次会在本机识别。");
+      } else {
+        setAnswer("这次没能识别，请再试一次，或在下方打字。");
+      }
     } finally {
       if (pending.current === token) cancel();
     }
@@ -163,20 +156,13 @@ export function Coach({
     hints ? "收起指法" : "打开指法",
     "推荐复练",
   ];
-  const caption =
-    phase === "connecting"
-      ? "正在连接 MiniCPM"
-      : phase === "permission"
-        ? "等待麦克风授权"
-        : phase === "waiting"
-          ? cloud
-            ? "MiniCPM 识别中"
-            : "正在本机识别"
-          : listening
-            ? "正在听，点此结束"
-            : unavailable
-              ? "使用文字或快捷指令"
-              : "点击说话";
+  const caption = {
+    idle: status ? "点击说话" : "正在准备语音…",
+    connecting: "正在连接教练",
+    permission: "等待麦克风授权",
+    listening: "正在听，点此结束",
+    waiting: "正在识别",
+  }[phase];
   return (
     <section className="coach" aria-label="练习指令">
       <div className="coach-context">
@@ -198,78 +184,54 @@ export function Coach({
           {speak && voice ? <Volume2 size={17} /> : <VolumeX size={17} />}朗读
         </button>
       </div>
-      <div className="coach-provider">
-        {["本机识别", "MiniCPM 云端"].map((name, index) => (
+      {status && !available ? (
+        <div className="coach-unavailable" role="status">
+          <MicOff size={18} />
+          暂时无法使用语音，可以打字或选择下方指令。
+        </div>
+      ) : (
+        <div className="coach-stage">
+          <span className="voice-waves" aria-hidden="true" ref={energy} data-on={listening}>
+            {[7, 15, 25, 13, 34, 22, 12, 5, 16, 31, 10, 24, 14, 8].map((h) => (
+              <i key={h} style={{ height: h }} />
+            ))}
+          </span>
           <button
+            className="coach-mic"
             type="button"
-            key={name}
-            aria-pressed={cloud === (index === 1)}
-            disabled={phase !== "idle"}
-            onClick={() => {
-              setCloud(index === 1);
-              setQuestion("");
-              setAnswer("");
-              window.speechSynthesis?.cancel();
-            }}
+            onClick={mic}
+            aria-label={busy ? "取消识别" : caption}
+            aria-describedby="coach-privacy"
+            disabled={!available}
+            aria-pressed={listening}
           >
-            {name}
+            {busy || !status ? (
+              <LoaderCircle />
+            ) : listening ? (
+              <Square fill="currentColor" />
+            ) : (
+              <Mic />
+            )}
           </button>
-        ))}
-      </div>
-      <div className="coach-stage">
-        <span className="voice-waves" aria-hidden="true" ref={energy} data-on={listening}>
-          {[7, 15, 25, 13, 34, 22, 12, 5, 16, 31, 10, 24, 14, 8].map((h) => (
-            <i key={h} style={{ height: h }} />
-          ))}
-        </span>
-        <button
-          className="coach-mic"
-          type="button"
-          onClick={mic}
-          aria-label={busy ? "取消识别" : caption}
-          disabled={!!unavailable}
-          aria-pressed={listening}
-        >
-          {busy ? (
-            <LoaderCircle />
-          ) : listening ? (
-            <Square fill="currentColor" />
-          ) : unavailable ? (
-            <MicOff />
-          ) : (
-            <Mic />
-          )}
-        </button>
-        <strong aria-live="polite">
-          {caption}
-          {busy ? " · 点击取消" : ""}
-        </strong>
-        <small>
-          <ShieldCheck size={14} />
-          {unavailable ||
-            (cloud
-              ? "点击说话将向面壁智能发送最多 6 秒音频"
-              : "每次最多 6 秒，音频只在本机识别，不保存")}
-        </small>
-      </div>
+          <strong aria-live="polite">
+            {caption}
+            {busy ? " · 点击取消" : ""}
+          </strong>
+          <small id="coach-privacy">
+            {status && <ShieldCheck size={14} />}
+            {status &&
+              (cloud ? "点击说话将向面壁智能发送最多 6 秒音频" : "每次最多 6 秒，音频仅在本机处理")}
+          </small>
+        </div>
+      )}
       <div className="coach-reply" role="status">
         <AudioLines size={19} />
         <div>
           {question && <small>指令「{question}」</small>}
           {answer ||
-            (cloud && status && !status.mapReady ? (
-              <>
-                在项目根目录运行 <code>.\scripts\set-coach-key.ps1</code>，按提示输入
-                <a href="https://platform.modelbest.cn/" target="_blank" rel="noreferrer">
-                  面壁平台密钥
-                </a>
-                ，再重新打开教练。
-              </>
-            ) : phase === "idle" ? (
-              "试试说「把这一小节再放慢一点」或「这个音怎么吹」。"
-            ) : (
-              "一次说一个指令，停顿后自动结束。"
-            ))}
+            (phase === "idle"
+              ? "试试「慢一点」或「这个音怎么吹」。"
+              : "一次说一个指令，停顿后自动结束。")}
         </div>
       </div>
       <div className="coach-prompts">

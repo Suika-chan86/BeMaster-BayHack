@@ -44,29 +44,16 @@
   color: var(--deep);
   background: var(--light);
 }
-.coach-provider {
+.coach-unavailable {
   display: flex;
-  padding: 4px;
-  gap: 4px;
-  margin: 0 0 14px;
-  background: #eef4f1;
-  border-radius: 13px;
-}
-.coach-provider button {
-  flex: 1;
-  border-radius: 10px;
-  color: #557168;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--light);
+  color: var(--deep);
   font-size: 13px;
-  padding: 8px 4px;
-}
-.coach-provider [aria-pressed="true"] {
-  background: white;
-  color: var(--deep);
-  box-shadow: 0 2px 5px #1f4b3914;
-}
-.coach-reply a {
-  color: var(--deep);
-  font-size: inherit;
+  line-height: 1.6;
 }
 .coach-stage {
   position: relative;
@@ -87,6 +74,7 @@
 .coach-stage small {
   display: flex;
   align-items: center;
+  min-height: 18px;
   gap: 5px;
   color: #517469;
   margin-top: 7px;
