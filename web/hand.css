@@ -205,6 +205,50 @@
 .hand-strip[data-fault="true"] .hand-caption strong {
   color: #a82e27;
 }
+.hand-home {
+  margin: 12px 0 16px;
+  padding: 12px;
+  background: #fff7e9;
+  border: 1px solid #eed4a6;
+  border-radius: 14px;
+  color: #80410f;
+}
+.hand-home .hand-row b,
+.hand-panel .hand-home p {
+  color: #80410f;
+  font-size: 13px;
+}
+.hand-panel .hand-home label {
+  align-items: flex-start;
+  padding: 0;
+  gap: 8px;
+  border: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  cursor: pointer;
+}
+.hand-home input {
+  flex: none;
+  margin: 2px 0 0;
+  width: 17px;
+  height: 17px;
+  accent-color: #954504;
+}
+.hand-home button,
+.hand-homing .hand-stop {
+  width: 100%;
+  margin-top: 10px;
+  min-height: 44px;
+  border-radius: 10px;
+}
+.hand-home button {
+  color: white;
+  background: #954504;
+}
+.hand-homing .hand-stop {
+  position: sticky;
+  top: 0;
+}
 @media (max-width: 1040px) {
   .hand-strip {
     padding-inline: 10px;

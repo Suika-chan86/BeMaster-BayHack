@@ -14,14 +14,10 @@ class Stopped(Exception):
     """A manual stop still has to finish release verification."""
 
 
-class Session:
-    def __init__(self, hand: Calibration, playback: Playback | Cycle):
-        self.hand = hand
-        if isinstance(playback, Cycle):
-            self.jobs, self.duration = round_trip(hand, playback)
-        else:
-            self.jobs = schedule(hand, playback)
-            self.duration = (len(playback.shapes) - playback.start) * playback.period
+class Supervised:
+    """A stop, missed heartbeat or clock failure cancels further serial commands."""
+
+    def __init__(self):
         self.cancel = Event()
         self.ready = False
         self.origin: float | None = None
@@ -34,7 +30,7 @@ class Session:
             raise ValueError("页面心跳超时")
 
     def pulse(self, elapsed: float | None):
-        """Elapsed seconds are measured by Web Audio from the agreed first beat."""
+        """Elapsed seconds use the page clock, relative to the agreed start."""
         self.guard()
         now = time.monotonic()
         if elapsed is None:
@@ -45,8 +41,23 @@ class Session:
                 raise ValueError("预备时间不足")
             self.origin = now - elapsed
         elif abs(now - self.origin - elapsed) > 0.12:
-            raise ValueError("音频与设备时钟偏差过大")
+            raise ValueError("页面与设备时钟偏差过大")
         self.last = now
+
+    @property
+    def preroll(self):
+        return 0.25
+
+
+class Session(Supervised):
+    def __init__(self, hand: Calibration, playback: Playback | Cycle):
+        super().__init__()
+        self.hand = hand
+        if isinstance(playback, Cycle):
+            self.jobs, self.duration = round_trip(hand, playback)
+        else:
+            self.jobs = schedule(hand, playback)
+            self.duration = (len(playback.shapes) - playback.start) * playback.period
 
     @property
     def preroll(self):

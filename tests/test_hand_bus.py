@@ -6,7 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from bemaster.hand import bus
+from bemaster.hand import bus, homing, session
+from bemaster.hand.draft import Draft
 
 
 class Wire:
@@ -348,3 +349,122 @@ def test_slow_progress_and_holding_inside_configured_tolerance(hand, axes, wire)
         wire.memory[2][56:58] = pack("<H", position)
         assert hand.feedback()[2] == position
     hand.close()
+
+
+@pytest.fixture
+def detached(wire, monkeypatch):
+    starts = [2111, 3490, 2725, 4028, 2980, 1475]
+
+    def create(positions=starts):
+        for i, x in enumerate(positions, 1):
+            wire.memory[i][56:58] = pack("<H", x)
+        device = Draft(
+            assembly="R17-right-TPF",
+            fingering="pendant-c-v1",
+            port="mock",
+            serial_number="unique",
+            revision="virtual",
+            joints=[],
+        )
+        job = homing.Homing(homing.Inspection(device, dict(enumerate(positions, 1))))
+
+        def wait(seconds):
+            clock.now += seconds
+
+        monkeypatch.setattr(job.cancel, "wait", wait)
+
+        def report(msg):
+            job.pulse(-job.preroll if msg["op"] == "ready" else clock.now - job.origin)
+
+        return job, report
+
+    clock = SimpleNamespace(now=0)
+    clock.monotonic = lambda: clock.now
+    monkeypatch.setattr(session, "time", clock)
+    monkeypatch.setattr(homing, "time", clock)
+    return create
+
+
+@pytest.mark.parametrize(
+    "starts", [(2111, 3490, 2725, 4028, 2980, 1475), (0, 4095, 599, 600, 401, 994)]
+)
+def test_home_600_segmented_absolute_and_released(wire, detached, starts):
+    job, report = detached(starts)
+    job.run(report)
+    assert job.arrived == [600] * 6 and wire.closed
+    frames = [data for addr, data in wire.writes if addr == 41]
+    assert len(frames) > 1
+    for i, x in enumerate(starts, 1):
+        for frame in frames:
+            raw = frame[i]
+            assert raw[0] == 5 and int.from_bytes(raw[5:], "little") == 150
+            new = int.from_bytes(raw[1:3], "little")
+            assert min(x, 600) <= new <= max(x, 600)
+            assert abs(x - new) <= 64
+            x = new
+        assert x == 600 and not wire.memory[i][40]
+    assert wire.writes[-2] == (40, dict.fromkeys(bus.IDS, b"\x00"))
+    assert wire.writes[-1][0] == 48
+    for addr, values in wire.writes[:-1]:
+        if addr == 48:
+            assert all(0 < int.from_bytes(v, "little") <= 100 for v in values.values())
+
+
+def test_already_home_no_writes(wire, detached):
+    job, report = detached([600] * 6)
+    job.run(report)
+    assert job.arrived == [600] * 6 and wire.closed and not wire.writes
+
+
+@pytest.mark.parametrize("failure", ["limit", "drift", "lost-client", "alarm"])
+def test_homing_preflight_blocks_before_power(wire, detached, failure):
+    job, report = detached()
+    if failure == "limit":
+        wire.memory[6][9:11] = pack("<H", 700)
+    if failure == "drift":
+        wire.memory[2][56:58] = pack("<H", 3400)
+    if failure == "lost-client":
+
+        def report(msg):
+            pass
+
+    if failure == "alarm":
+        wire.memory[5][65] = 1
+    with pytest.raises(ValueError):
+        job.run(report)
+    assert wire.closed and not wire.writes and job.arrived is None
+
+
+@pytest.mark.parametrize("failure", ["stop", "stall", "lost-client", "bounce"])
+def test_homing_interruption_releases_without_success(wire, detached, failure):
+    job, pulse = detached()
+
+    def report(msg):
+        if msg["op"] == "feedback":
+            if failure == "stop":
+                job.cancel.set()
+            if failure == "stall":
+                wire.memory[1][66] = 1
+            if failure in ("lost-client", "stop"):
+                return
+        pulse(msg)
+
+    if failure == "bounce":
+        original = wire.write
+
+        def rebound(packet):
+            size = original(packet)
+            if packet[4:6] == bytes([0x83, 40]) and packet[8] == 0:
+                wire.memory[6][56:58] = pack("<H", 612)
+            return size
+
+        wire.write = rebound
+    if failure == "stop":
+        job.run(report)
+        assert sum(addr == 41 for addr, _ in wire.writes) == 2
+    else:
+        with pytest.raises(
+            ValueError, match={"lost-client": "心跳", "stall": "停稳", "bounce": "卸力后"}[failure]
+        ):
+            job.run(report)
+    assert wire.closed and job.arrived is None and all(not r[40] for r in wire.memory.values())

@@ -16,6 +16,7 @@ import serial
 from serial.tools import list_ports
 
 IDS = range(1, 7)
+DETACHED_HOME = 600
 
 
 def _require(ok: bool, reason: str) -> None:
@@ -286,6 +287,23 @@ class Bus:
                 self._travel[i] = _Travel(self._positions[i], _word(r, 42), time.monotonic())
             self._ready = True
 
+    def prepare_detached(self, starts: dict[int, int], guard: Callable[[], None]) -> None:
+        """Use only on disconnected shafts. Check all paths before writing any RAM."""
+        axes = []
+        for i in IDS:
+            cfg = self._cfg[i]
+            low, high = _word(cfg, 9), _word(cfg, 11)
+            _require(low <= DETACHED_HOME <= high, f"ID {i} 的硬件限位不包含 600 步")
+            a, b = sorted((starts[i], DETACHED_HOME))
+            # Temporary, local corridors for this operation only. Do not change calibration.
+            axes.append(Axis(i, starts[i], max(low, a - 12), min(high, b + 12), 10, 2, 2))
+        self.prepare(axes, guard)
+
+    def released_positions(self) -> dict[int, int]:
+        """After release, recheck torque, stillness, alarms and positions on the same port."""
+        _require(self._used and not self._ready and not self._original, "尚未确认卸力")
+        return {i: _word(self._sample(i, idle=True), 56) for i in IDS}
+
     def _at_start(self, i: int, r: bytes) -> bool:
         tolerance = min(4, self._drives[i].axis.tolerance)
         return _still(r) and abs(_word(r, 56) - _word(r, 42)) <= tolerance
@@ -319,14 +337,14 @@ class Bus:
             self._travel[i].check(axis, position, now, loaded_for)
         return r
 
-    def move(self, targets: dict[int, int]) -> None:
+    def move(self, targets: dict[int, int], *, slow: bool = False) -> None:
         """Send one group. The scheduler must poll feedback to confirm execution."""
         with self._protected():
             _require(self._ready, "未预置或已停机")
             _require(all(type(i) is int and i in IDS for i in targets), "通道须为 1–6")
             _require((5 in targets) == (6 in targets), "拇指两轴须同步下发")
             if targets:
-                commands = {i: self._drives[i].goal(pos) for i, pos in targets.items()}
+                commands = {i: self._drives[i].goal(pos, preset=slow) for i, pos in targets.items()}
                 self._guard()
                 start = time.monotonic()
                 self._sync(41, commands)

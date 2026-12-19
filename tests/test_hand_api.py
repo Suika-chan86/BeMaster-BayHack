@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from bemaster.app import app
-from bemaster.hand import api, session
+from bemaster.hand import api, homing, session
 
 HEADERS = {"origin": "http://127.0.0.1:8000", "host": "127.0.0.1:8000"}
 RUN = {
@@ -27,6 +27,7 @@ RUN = {
 def client(monkeypatch, tmp_path):
     monkeypatch.setattr(api, "CONFIG", tmp_path / "right-hand.json")
     monkeypatch.setattr(api, "fault", "")
+    monkeypatch.setattr(api, "last_check", None)
     with TestClient(app, client=("127.0.0.1", 52301)) as client:
         yield client
 
@@ -78,6 +79,7 @@ def events(hand, monkeypatch):
 
     monkeypatch.setattr(api, "Bus", FakeBus)
     monkeypatch.setattr(session, "Bus", FakeBus)
+    monkeypatch.setattr(homing, "Bus", FakeBus)
     return history
 
 
@@ -234,3 +236,55 @@ def test_capture_raised_home_first(client, draft):
         client, req | {"finger": "RI", "action": "other", "revision": result["draft"]["revision"]}
     )
     assert other["draft"]["joints"][0] == {"id": 1, "home": 1000, "up": 1000, "down": 1120}
+
+
+def home_request(check):
+    return {"op": "home600", "confirm": "all-six-detached-unloaded", "ticket": check["homeTicket"]}
+
+
+@pytest.mark.parametrize(
+    "change", [{"confirm": "unworn-TPF"}, {"target": 1200}, {"ticket": "made-up"}, {"speed": 8000}]
+)
+def test_detached_home_requires_fresh_check_and_exact_command(client, events, draft, change):
+    check = query(client, {"op": "inspect"})
+    req = home_request(check)
+    events.clear()
+    assert query(client, req | change)["op"] == "homeRejected"
+    assert query(client, req)["op"] == "homeRejected"
+    assert not events
+
+
+def test_detached_home_binds_to_device_and_expires(client, events, draft, monkeypatch):
+    request = home_request(query(client, {"op": "inspect"}))
+    old = api.CONFIG.read_text()
+    api.CONFIG.write_text(old.replace("fixture", "another"))
+    assert query(client, request)["op"] == "homeRejected"
+    api.CONFIG.write_text(old)
+    request = home_request(query(client, {"op": "inspect"}))
+    events.clear()
+    from dataclasses import replace
+
+    monkeypatch.setattr(api, "last_check", replace(api.last_check, expires=0))
+    assert query(client, request)["op"] == "homeRejected" and not events
+
+
+def test_homing_in_draft_does_not_enable_calibration_or_capture(client, events, draft):
+    pos, _ = draft
+    pos.update(dict.fromkeys(pos, 600))
+    original = api.CONFIG.read_bytes()
+    request = home_request(query(client, {"op": "inspect"}))
+    reply = query(client, request)
+    assert reply == {"op": "released", "homed": True, "positions": [600] * 6}
+    assert query(client, request)["op"] == "homeRejected"
+    assert api.CONFIG.read_bytes() == original and "prepare" not in events
+    assert "位置采集" in query(client, RUN)["detail"]
+
+
+def test_stop_during_home_handshake_stays_unpowered(client, events, draft):
+    req = home_request(query(client, {"op": "inspect"}))
+    with client.websocket_connect("/ws/hand", headers=HEADERS) as ws:
+        ws.send_json(req)
+        assert ws.receive_json()["op"] == "ready"
+        ws.send_json({"op": "stop"})
+        assert ws.receive_json() == {"op": "released", "homed": False, "positions": None}
+    assert "prepare" not in events

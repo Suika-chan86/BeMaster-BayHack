@@ -276,6 +276,50 @@ function Capture({ p, locked }: Props & { locked: boolean }) {
   );
 }
 
+function Readings({ positions }: { positions: number[] | null }) {
+  return (
+    <section className="hand-readings" aria-label="最近回读，单位步">
+      {channels.map(({ name }, i) => (
+        <span key={name}>
+          M{i + 1} <b>{positions?.[i] ?? "—"}</b> 步
+        </span>
+      ))}
+    </section>
+  );
+}
+
+function DetachedHome({ p }: Props) {
+  const [confirmed, confirm] = useState(false);
+  const { canHome, home600 } = p.hand;
+  return (
+    <section className="hand-home" aria-label="空载实机回位">
+      <div className="hand-row">
+        <strong>空载实机回位</strong>
+        <b>1–6 号 · 绝对位置 600 步</b>
+      </div>
+      <p>此按钮会驱动真实舵机，即使页面处于模拟模式。回位最大约 307°，请在读取后 60 秒内确认。</p>
+      {canHome ? (
+        <label>
+          <input type="checkbox" checked={confirmed} onChange={(e) => confirm(e.target.checked)} />
+          我已拆除全部六轴连杆和负载，舵机已固定、无人接触，且可独立断电。
+        </label>
+      ) : (
+        <p>请先点击「读取设备」，再确认空载状态。</p>
+      )}
+      <button
+        type="button"
+        disabled={!canHome || !confirmed}
+        onClick={() => {
+          confirm(false);
+          home600();
+        }}
+      >
+        恢复初始位置
+      </button>
+    </section>
+  );
+}
+
 export function HandPanel({ p }: Props) {
   const [preview, setPreview] = useState(0);
   const stop = p.hand.stop;
@@ -285,6 +329,19 @@ export function HandPanel({ p }: Props) {
   const active = phase === "preparing" || phase === "playing" || phase === "stopping";
   const locked = active || phase === "checking" || phase === "fault";
   const local = import.meta.env.MODE !== "pages";
+  if (p.hand.homing) {
+    return (
+      <div className="hand-panel hand-homing">
+        <strong>{phase === "stopping" ? "正在停止回位" : "实机回位中"} · 1–6 号 → 600 步</strong>
+        <button type="button" className="hand-stop" onClick={stop} disabled={phase === "stopping"}>
+          <OctagonPause size={19} /> 停止回位
+        </button>
+        <p role="status">{detail}</p>
+        <Readings positions={positions} />
+        <p>保持无人接触。关闭窗口会请求停机。如无法确认卸力，请立即切断动力。</p>
+      </div>
+    );
+  }
   return (
     <div className="hand-panel">
       <div className="hand-row">
@@ -313,7 +370,7 @@ export function HandPanel({ p }: Props) {
           停止联动
         </button>
       )}
-      {p.independent && <p>独立复练已关闭实机输出，请先切回跟随练习。</p>}
+      {p.independent && <p>独立复练不会随曲谱驱动舵机。</p>}
       {bench && (
         <>
           <h3>台架单次往返</h3>
@@ -345,22 +402,15 @@ export function HandPanel({ p }: Props) {
           <p role="status">
             {detail || (calibrated ? "标定已载入" : "点击「读取设备」检查六轴和本机标定。")}
           </p>
+          {!draft && positions && <Readings positions={positions} />}
+          {!locked && <DetachedHome key={`${mode}-${preview}-${p.hand.canHome}`} p={p} />}
           {draft && <Capture p={p} locked={locked} />}
-          {!draft && positions && (
-            <section className="hand-readings" aria-label="最近回读，单位步">
-              {channels.map(({ name }, i) => (
-                <span key={name}>
-                  M{i + 1} <b>{positions[i] ?? "—"}</b> 步
-                </span>
-              ))}
-            </section>
-          )}
           {phase === "fault" && (
             <button type="button" className="secondary" onClick={reset}>
               已断电并检查，清除故障
             </button>
           )}
-          <p>仅限无人佩戴的固定台架。确认已安装 TPF 拇指托、各轴归位且可独立断电，再启用实机。</p>
+          <p>单指往返和曲谱联动仅限无人佩戴的固定台架，须核对 TPF 装配、标定起点和独立断电开关。</p>
           <a href="?check">打开模拟通信自检</a>
         </div>
       ) : (

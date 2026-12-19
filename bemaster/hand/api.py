@@ -19,6 +19,7 @@ from .actions import Calibration
 from .bus import Bus
 from .catalog import verify
 from .draft import Capture, Draft
+from .homing import TICKET_SECONDS, HomeRequest, Homing, Inspection
 from .session import Session
 from .timeline import Cycle, Playback
 
@@ -27,6 +28,7 @@ CONFIG = Path(__file__).resolve().parents[2] / "data/right-hand.json"
 log = logging.getLogger(__name__)
 device = threading.Lock()
 fault = ""
+last_check: Inspection | None = None
 
 
 class Pulse(Data):
@@ -58,7 +60,7 @@ def load() -> Calibration:
     return hand
 
 
-def inspect(capture: Capture | None = None) -> dict:
+def inspect(capture: Capture | None = None) -> tuple[dict, Inspection | None]:
     """Sample only on request. Recording never prepares, powers or moves a joint."""
     hand = profile() if CONFIG.exists() else None
     if capture and (not isinstance(hand, Draft) or hand.revision != capture.revision):
@@ -107,7 +109,11 @@ def inspect(capture: Capture | None = None) -> dict:
                 fingering=hand.fingering,
                 detail=f"右手 · {hand.instrument} · {hand.version}",
             )
-    return reply
+    # Capture only saves measurements. A new, explicit inspection arms one request.
+    check = Inspection(hand, positions) if hand and not capture else None
+    if check:
+        reply.update(homeTicket=check.ticket, homeSeconds=TICKET_SECONDS)
+    return reply, check
 
 
 def trusted(socket: WebSocket) -> bool:
@@ -120,7 +126,7 @@ def trusted(socket: WebSocket) -> bool:
     )
 
 
-async def stream(socket: WebSocket, session: Session):
+async def stream(socket: WebSocket, session: Session | Homing):
     loop = asyncio.get_running_loop()
     messages = asyncio.Queue()
 
@@ -157,45 +163,56 @@ async def stream(socket: WebSocket, session: Session):
 
 @router.websocket("/ws/hand")
 async def hand_control(socket: WebSocket):
-    global fault
+    global fault, last_check
     if not trusted(socket):
         await socket.close(code=1008)
         return
     await socket.accept()
     running = False
+    msg = None
     acquired = False
     try:
         msg = await asyncio.wait_for(socket.receive_json(), timeout=5)
         acquired = device.acquire(blocking=False)
         if not acquired:
             raise ValueError("已有台架会话，请先停止")
+        # Consume any ticket under the same lock as the serial device, including on failure.
+        previous, last_check = last_check, None
         if msg == {"op": "reset", "powerOff": True}:
             fault = ""
             result = {"op": "reset"}
         elif fault:
             raise ValueError(fault)
         elif msg == {"op": "inspect"}:
-            result = await asyncio.to_thread(inspect)
+            result, last_check = await asyncio.to_thread(inspect)
         elif isinstance(msg, dict) and msg.get("op") == "capture":
             try:
-                result = await asyncio.to_thread(inspect, Capture.model_validate(msg))
+                result, _ = await asyncio.to_thread(inspect, Capture.model_validate(msg))
             except ValueError as exc:
                 detail = (
                     "采集参数无效，请重新读取设备" if isinstance(exc, ValidationError) else str(exc)
                 )
                 result = {"op": "captureError", "detail": detail}
         else:
-            hand = load()
-            if isinstance(msg, dict) and msg.get("op") == "cycle":
-                session = Session(hand, Cycle.model_validate(msg))
+            if isinstance(msg, dict) and msg.get("op") == "home600":
+                if previous is None:
+                    raise ValueError("请先读取设备，再确认六轴已拆除负载")
+                previous.validate(HomeRequest.model_validate(msg), profile())
+                session = Homing(previous)
             else:
-                playback = Playback.model_validate(msg)
-                verify(playback)
-                session = Session(hand, playback)
+                hand = load()
+                if isinstance(msg, dict) and msg.get("op") == "cycle":
+                    session = Session(hand, Cycle.model_validate(msg))
+                else:
+                    playback = Playback.model_validate(msg)
+                    verify(playback)
+                    session = Session(hand, playback)
             running = True
             await stream(socket, session)
             running = False
             result = {"op": "released"}
+            if isinstance(session, Homing):
+                result.update(homed=session.arrived is not None, positions=session.arrived)
     except (Exception, asyncio.CancelledError) as exc:
         if isinstance(exc, ValidationError):
             detail = "联动参数或时钟无效"
@@ -210,7 +227,8 @@ async def hand_control(socket: WebSocket):
             log.warning("Right hand fault: %s", detail)
         if isinstance(exc, asyncio.CancelledError):
             raise
-        result = {"op": "fault", "detail": detail}
+        refused = acquired and not fault and isinstance(msg, dict) and msg.get("op") == "home600"
+        result = {"op": "homeRejected" if refused else "fault", "detail": detail}
     finally:
         if acquired:
             device.release()
