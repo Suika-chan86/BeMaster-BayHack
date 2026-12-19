@@ -12,7 +12,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { Diagram } from "./Art";
+import { Diagram, fingeringDescriptions, NoteDiagram } from "./Art";
 import { fingers, shapes, solfege } from "./music";
 import type { Practice } from "./usePractice";
 
@@ -22,6 +22,7 @@ export type Display = {
   numbers: boolean;
   size: number;
   hints: boolean;
+  inline: boolean;
 };
 export type Panel =
   | "coach"
@@ -36,15 +37,38 @@ export type Panel =
   | "display";
 export type OpenPanel = (type: Panel) => void;
 
+function HoleLegend({ changes = false }: { changes?: boolean }) {
+  return (
+    <div className="legend">
+      <span>
+        <i />
+        盖孔
+      </span>
+      <span>
+        <i />
+        开孔
+      </span>
+      {changes && (
+        <span>
+          <i />
+          待切换
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function Score({
   p,
   display,
+  illustrated,
   full,
   onFull,
   open,
 }: {
   p: Practice;
   display: Display;
+  illustrated: boolean;
   full: boolean;
   onFull: () => void;
   open: OpenPanel;
@@ -53,30 +77,32 @@ export function Score({
   const active = p.beat === p.length ? -1 : Math.floor(p.beat);
   useEffect(() => {
     const container = viewport.current;
-    const current = container?.querySelector<HTMLElement>("[aria-current=true]");
+    const current = container?.querySelector("[aria-current=true]")?.closest(".beats");
     if (!container || !current || !display.follow || active < 0) return;
     const reveal = (behavior: ScrollBehavior) => {
       const row = current.getBoundingClientRect(),
         bounds = container.getBoundingClientRect();
       if (row.bottom > bounds.bottom - 6 || row.top < bounds.top + 16) {
+        const distance = row.top - bounds.top - 30;
         container.scrollTo({
-          top: container.scrollTop + row.top - bounds.top - 30,
-          behavior,
+          top: container.scrollTop + distance,
+          behavior: Math.abs(distance) > bounds.height ? "instant" : behavior,
         });
       }
     };
     reveal(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
-    // Keep the selected beat in view when resizing the score with the sidebar.
+    // Both the viewport and the row can resize when the fingering view or font changes.
     let initial = true;
     const observer = new ResizeObserver(() => {
       if (!initial) reveal("instant");
       initial = false;
     });
     observer.observe(container);
+    observer.observe(current);
     return () => observer.disconnect();
   }, [active, display.follow]);
   return (
-    <section className="sheet card" aria-label="数字简谱">
+    <section className="sheet card" aria-label={illustrated ? "六孔陶笛图像谱" : "数字简谱"}>
       <div className="sheet-top">
         <div className="notation">
           <span>1 = C</span>
@@ -84,6 +110,7 @@ export function Score({
             <b>4</b>4
           </span>
           <span>♩ = {p.bpm}</span>
+          {illustrated && <HoleLegend />}
         </div>
         <div className="sheet-tools">
           <button
@@ -95,7 +122,13 @@ export function Score({
             <Repeat size={17} />
             {p.loop ? `${p.loop.from / 4 + 1}–${p.loop.to / 4} 小节` : "选段循环"}
           </button>
-          <button type="button" className="tool" onClick={() => open("display")} title="谱面显示">
+          <button
+            type="button"
+            className="tool"
+            onClick={() => open("display")}
+            title="谱面显示"
+            aria-label="谱面显示"
+          >
             <SlidersHorizontal size={17} />
             <span>显示</span>
           </button>
@@ -109,7 +142,7 @@ export function Score({
           </button>
         </div>
       </div>
-      <div className={`bars size-${display.size}`} ref={viewport} key={p.song.id}>
+      <div className={`bars size-${display.size}`} ref={viewport}>
         {p.song.bars.map((text, index) => {
           const start = index * 4;
           const inLoop = p.loop && start >= p.loop.from && start < p.loop.to;
@@ -126,16 +159,23 @@ export function Score({
               <div className="beats">
                 {[...text].map((n, i) => {
                   const tick = start + i;
-                  const label = p.song.words?.[index]?.[i] ?? solfege[Number(n)];
+                  const pitch = Number(n);
+                  const showDiagram = illustrated && pitch > 0 && !!shapes[pitch];
+                  const label = p.song.words?.[index]?.[i] ?? solfege[pitch];
                   return (
                     <button
                       key={tick}
                       type="button"
                       aria-label={`第${index + 1}小节第${i + 1}拍 ${n === "-" ? "延音" : n}`}
                       aria-current={active === tick}
+                      aria-description={showDiagram ? fingeringDescriptions[pitch] : undefined}
+                      data-sustained={
+                        (showDiagram && tick === p.note.start && active > tick) || undefined
+                      }
                       className={n === "-" ? "beat hold" : "beat"}
                       onClick={() => p.seek(tick)}
                     >
+                      {showDiagram && <NoteDiagram pitch={pitch} />}
                       <strong>{n === "-" ? "–" : n}</strong>
                       {display.labels && <span>{label || "\u00a0"}</span>}
                     </button>
@@ -226,20 +266,7 @@ export function Guide({
             </span>
           </div>
           <Diagram pitch={pitch} next={next} />
-          <div className="legend">
-            <span>
-              <i />
-              盖孔
-            </span>
-            <span>
-              <i />
-              开孔
-            </span>
-            <span>
-              <i />
-              待切换
-            </span>
-          </div>
+          <HoleLegend changes />
           <div className="tip">
             {!p.next
               ? "最后一个音"

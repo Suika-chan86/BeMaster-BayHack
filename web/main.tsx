@@ -53,10 +53,12 @@ function Studio() {
     numbers: true,
     size: 1,
     hints: true,
+    inline: false,
   });
   const [liked, like] = useLocal<string[]>("liked", []);
   const saved = liked.includes(p.song.id);
   const guideOpen = display.hints && !p.independent;
+  const illustrated = guideOpen && !!display.inline;
   function favorite(id: string) {
     like((list) => (list.includes(id) ? list.filter((key) => key !== id) : [...list, id]));
   }
@@ -65,6 +67,7 @@ function Studio() {
     setPanel(type);
   }
   function save(change: Partial<Display>) {
+    if (change.inline === false && change.hints) focus(false);
     setDisplay((v) => ({ ...v, ...change }));
   }
   useEffect(() => {
@@ -233,9 +236,21 @@ function Studio() {
               </span>
             </div>
           )}
-          <div className="workbench" data-folded={!full && !guideOpen}>
-            <Score p={p} display={display} open={open} full={full} onFull={() => focus(!full)} />
-            {!full && (
+          <div
+            className="workbench"
+            data-folded={!full && !guideOpen}
+            data-illustrated={illustrated}
+          >
+            <Score
+              key={p.song.id}
+              p={p}
+              display={display}
+              illustrated={illustrated}
+              open={open}
+              full={full}
+              onFull={() => focus(!full)}
+            />
+            {!full && !illustrated && (
               <Guide
                 p={p}
                 visible={guideOpen}
@@ -255,7 +270,7 @@ function Studio() {
           panel={panel}
           p={p}
           close={() => setPanel(null)}
-          display={display}
+          display={{ ...display, hints: guideOpen && (!full || illustrated) }}
           save={save}
           liked={liked}
         />

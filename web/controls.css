@@ -160,6 +160,44 @@ dialog::backdrop {
 .setting b {
   color: var(--deep);
 }
+.fingering-setting {
+  padding: 10px 0;
+  flex-wrap: wrap;
+  font-weight: 550;
+}
+.fingering-setting small {
+  color: var(--muted);
+}
+.fingering-options {
+  display: flex;
+  border: 0;
+  margin: 0;
+  gap: 2px;
+  padding: 4px;
+  background: #edf4f1;
+  border-radius: 14px;
+}
+.fingering-options button {
+  padding: 8px 12px;
+  gap: 6px;
+  border-radius: 10px;
+  color: #536e65;
+  font-size: 14px;
+}
+.fingering-options button[aria-pressed="true"] {
+  color: var(--deep);
+  background: white;
+  box-shadow: 0 2px 5px #1f4b3914;
+}
+@media (max-width: 435px) {
+  .fingering-options {
+    width: 100%;
+  }
+  .fingering-options button {
+    flex: 1;
+    padding-inline: 3px;
+  }
+}
 .song-item {
   text-align: left;
 }
@@ -551,6 +589,9 @@ dialog::backdrop {
   .workbench[data-folded="true"] .sheet {
     height: clamp(260px, 100svh - 474px, 559px);
   }
+  .studio:not(.focus) .workbench[data-illustrated="true"] .sheet {
+    height: clamp(300px, 100svh - 408px, 600px);
+  }
   @media (prefers-reduced-motion: no-preference) {
     .sheet {
       transition: height 240ms;
@@ -632,6 +673,9 @@ dialog::backdrop {
   .legend {
     gap: 6px;
     font-size: 11px;
+  }
+  .notation .legend {
+    display: none;
   }
   .legend span {
     gap: 3px;

@@ -246,6 +246,9 @@ h1 {
   flex: 1;
   min-height: 0;
 }
+.workbench[data-illustrated="true"] {
+  grid-template-columns: minmax(0, 1fr);
+}
 .card {
   background: white;
   border-radius: 26px;
@@ -321,14 +324,17 @@ h1 {
   padding: 8px 0;
   --type: clamp(24px, 2.06vw, 32px);
   --label: clamp(14px, 1.12vw, 17px);
+  --diagram-height: clamp(42px, min(4.5vw, 6.5vh), 64px);
 }
 .bars.size-0 {
   --type: 22px;
   --label: 13px;
+  --diagram-height: 40px;
 }
 .bars.size-2 {
   --type: 36px;
   --label: 19px;
+  --diagram-height: 72px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .measure {
@@ -364,7 +370,7 @@ h1 {
   content: "";
   position: absolute;
   right: -5%;
-  top: 8px;
+  top: calc(8px + var(--diagram-space, 0px));
   height: calc(var(--type) + 4px);
   border-right: 1.5px solid #71877f;
 }
@@ -382,6 +388,36 @@ h1 {
   font-size: var(--type);
   line-height: 1.22;
   color: #203630;
+}
+.workbench[data-illustrated="true"] .beats {
+  /* Keep numbers, rests and dashes on one baseline even without a chart. */
+  --diagram-space: calc(var(--diagram-height) + 5px);
+}
+.workbench[data-illustrated="true"] .beat {
+  position: relative;
+  padding-top: calc(var(--diagram-space) + 6px);
+}
+.workbench[data-illustrated="true"] .beat:not(:has(.note-diagram)) {
+  margin-top: var(--diagram-space);
+  padding-top: 6px;
+}
+.beat[data-sustained] {
+  background: var(--light);
+}
+.note-diagram {
+  position: absolute;
+  top: 6px;
+  left: 3px;
+  width: calc(100% - 6px);
+  height: var(--diagram-height);
+  pointer-events: none;
+}
+.beat[aria-current="true"] .note-diagram path {
+  fill: #dcfff0;
+  stroke: white;
+}
+.beat[aria-current="true"] .note-diagram circle:nth-last-child(-n + 2) {
+  stroke: white;
 }
 .beat strong {
   font-family: "Segoe UI", "Noto Sans SC", sans-serif;
@@ -557,8 +593,14 @@ h2 {
   background: #194f43;
   border-color: #194f43;
 }
-.legend span:last-child i {
+.legend span:nth-child(3) i {
   border: 2px dashed #d29735;
+}
+.notation .legend {
+  border-left: 1px solid var(--line);
+  padding-left: 20px;
+  font-weight: 450;
+  gap: 14px;
 }
 .tip {
   margin-top: clamp(8px, 2vh, 22px);

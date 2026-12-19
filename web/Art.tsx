@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { memo, useId } from "react";
 import { fingers, shapes } from "./music";
 import { ThemeArt } from "./ThemeArt";
 
@@ -128,7 +128,44 @@ export function Cover({ song }: { song: string }) {
   );
 }
 
-// A front view of the four tone holes, with the two rear thumb holes below.
+export const fingeringDescriptions = shapes.map((holes) =>
+  fingers.map((f, i) => f + (holes[i] === "1" ? "盖" : "开")).join("，"),
+);
+
+// Same player perspective and finger order as the large diagram, with thumbs below the body.
+const noteHoles = [
+  [12, 27],
+  [15, 12],
+  [29, 12],
+  [32, 27],
+  [8, 45],
+  [36, 45],
+] as const;
+
+export const NoteDiagram = memo(function NoteDiagram({ pitch }: { pitch: number }) {
+  return (
+    <svg className="note-diagram" viewBox="0 0 44 54" aria-hidden="true">
+      <path
+        d="M22 1.5C10 1.5 2 10.6 2 22c0 8.5 4 14 11.3 17.8 1.7.9 2.1 2.2 2.5 4.3l1.2 6.3q.4 2 2.5 2h5q2.1 0 2.5-2l1.2-6.3c.4-2.1.8-3.4 2.5-4.3C38 36 42 30.5 42 22 42 10.6 34 1.5 22 1.5Z"
+        fill="#b7e6d8"
+        stroke="#548e81"
+        strokeWidth="1.3"
+      />
+      {noteHoles.map(([x, y], i) => (
+        <circle
+          key={x}
+          cx={x}
+          cy={y}
+          r="5.25"
+          fill={shapes[pitch]?.[i] === "1" ? "#103f38" : "#fff"}
+          stroke="#164c43"
+          strokeWidth="1.4"
+        />
+      ))}
+    </svg>
+  );
+});
+
 export function Diagram({
   pitch,
   next,
@@ -149,11 +186,7 @@ export function Diagram({
       className="instrument"
       viewBox="0 0 320 267"
       role="img"
-      aria-label={
-        plain
-          ? "指法已隐藏"
-          : fingers.map((f, i) => f + (holes[i] === "1" ? "盖" : "开")).join("，")
-      }
+      aria-label={plain ? "指法已隐藏" : fingeringDescriptions[pitch]}
     >
       <defs>
         <radialGradient id={`${uid}-body`} cx=".38" cy=".26" r=".78">

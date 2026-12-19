@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Heart, X } from "lucide-react";
+import { Check, ChevronRight, EyeOff, Heart, Image, PanelRight, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Cover } from "./Art";
 import { Coach } from "./coach/Coach";
@@ -329,6 +329,41 @@ export function Panels({ panel, p, close, display, save, liked }: Props) {
         )}
         {(panel === "display" || panel === "settings") && (
           <>
+            <div className="setting fingering-setting">
+              指法显示
+              {p.independent ? (
+                <small>独立复练中已隐藏</small>
+              ) : (
+                <fieldset className="fingering-options" aria-label="指法显示">
+                  <button
+                    type="button"
+                    title="在侧栏查看当前音和下一音"
+                    aria-pressed={display.hints && !display.inline}
+                    onClick={() => save({ hints: true, inline: false })}
+                  >
+                    <PanelRight size={16} />
+                    侧栏
+                  </button>
+                  <button
+                    type="button"
+                    title="在每个音符上方显示六孔指法图"
+                    aria-pressed={display.hints && !!display.inline}
+                    onClick={() => save({ hints: true, inline: true })}
+                  >
+                    <Image size={16} />
+                    图像谱
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={!display.hints}
+                    onClick={() => save({ hints: false })}
+                  >
+                    <EyeOff size={16} />
+                    隐藏
+                  </button>
+                </fieldset>
+              )}
+            </div>
             <Toggle
               label="跟随播放自动滚动"
               on={display.follow}
