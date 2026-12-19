@@ -5,7 +5,7 @@ from itertools import islice
 import pytest
 
 from bemaster.hand import session
-from bemaster.hand.timeline import Playback, schedule
+from bemaster.hand.timeline import Cycle, Playback, schedule
 
 
 def playback(*shapes, **changes):
@@ -77,6 +77,7 @@ class FakeBus:
         self.writes = []
         self.closed = False
         self.stuck = None
+        self.moving = None
 
     def prepare(self, axes, guard):
         guard()
@@ -84,6 +85,7 @@ class FakeBus:
 
     def move(self, targets):
         self.writes.append(targets.copy())
+        self.settled.discard(self.moving)
         self.positions.update({i: pos for i, pos in targets.items() if i != self.stuck})
 
     def feedback(self):
@@ -129,7 +131,7 @@ def test_one_thumb_axis_not_settled_aborts_before_next_group(rig, fault):
         bus.stuck = 6
     else:
         # Crossing the goal while still moving does not confirm arrival.
-        bus.settled.remove(6)
+        bus.moving = 6
     with pytest.raises(ValueError, match="M6"):
         worker.run(lambda message: heartbeat(worker, message))
     assert len(bus.writes) == 1 and bus.closed
@@ -197,3 +199,36 @@ def test_held_position_must_stay_within_tolerance(rig):
     with pytest.raises(ValueError, match="M3"):
         worker.run(report)
     assert len(bus.writes) == 1 and bus.closed
+
+
+@pytest.mark.parametrize(
+    ("finger", "channels"), [("RI", {1}), ("RM", {2}), ("RR", {3}), ("RP", {4}), ("RT", {5, 6})]
+)
+def test_single_round_trip_including_support_fingers(rig, hand, monkeypatch, finger, channels):
+    _, bus, clock = rig
+    worker = session.Session(
+        hand,
+        Cycle(op="cycle", confirm="unworn-TPF-fixture", calibration=hand.version, finger=finger),
+    )
+    monkeypatch.setattr(worker.cancel, "wait", clock.wait)
+    worker.run(lambda message: heartbeat(worker, message))
+    assert bus.writes == [{i: hand.joints[i - 1].up for i in channels}, {i: 1000 for i in channels}]
+    assert bus.closed
+
+
+def test_thumb_skew_aborts_before_deadline(rig):
+    worker, bus, clock = rig
+    bus.stuck = 5
+    with pytest.raises(ValueError, match="拇指联动偏差"):
+        worker.run(lambda message: heartbeat(worker, message))
+    assert clock.now < worker.origin and bus.closed
+
+
+def test_cycle_rejects_unselected_or_unconfirmed_action(hand):
+    with pytest.raises(ValueError):
+        Cycle(op="cycle", confirm="unworn-TPF", calibration=hand.version, finger="RI")
+    with pytest.raises(ValueError):
+        Cycle(op="cycle", confirm="unworn-TPF-fixture", calibration=hand.version, finger="all")
+    task = Cycle(op="cycle", confirm="unworn-TPF-fixture", calibration="outdated", finger="RT")
+    with pytest.raises(ValueError, match="标定"):
+        session.Session(hand, task)

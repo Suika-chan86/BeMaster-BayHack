@@ -124,7 +124,7 @@ export function useHand() {
             if (!sync || elapsed) throw new Error("会话状态异常");
             elapsed = sync.start(msg.preroll);
             pulse();
-            set((s) => ({ ...s, phase: "playing", detail: "正在联动" }));
+            set((s) => ({ ...s, phase: "playing", detail: "正在联动，请保持台架可随时断电" }));
             return;
           case "feedback":
             if (!stopped) set((s) => ({ ...s, positions: msg.positions }));
@@ -140,6 +140,28 @@ export function useHand() {
         fail(error instanceof Error ? error.message : "联动失败");
       }
     };
+  }
+
+  function cycle(finger: string, name: string) {
+    if (state.mode !== "bench" || state.phase !== "ready" || !state.calibration || link.current)
+      return;
+    if (
+      !window.confirm(
+        `单次测试右手${name}？六轴将上力，仅此指往返一次。确认无人佩戴，陶笛已另行固定，行程、限位和独立断电开关均已核对。`,
+      )
+    )
+      return;
+    if (document.hidden) return;
+    connect(
+      { op: "cycle", finger, confirm: "unworn-TPF-fixture", calibration: state.calibration },
+      {
+        start(preroll) {
+          const origin = performance.now() / 1000 + preroll;
+          return () => performance.now() / 1000 - origin;
+        },
+        abort: stop,
+      },
+    );
   }
 
   function prepare(
@@ -174,6 +196,7 @@ export function useHand() {
     calibrated: !!state.calibration,
     stop,
     prepare,
+    cycle,
     choose: (mode: Mode) =>
       set((s) => (mode === "simulation" || s.calibration ? { ...s, mode } : s)),
     inspect: () => connect({ op: "inspect" }),

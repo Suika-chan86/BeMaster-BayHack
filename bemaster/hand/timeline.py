@@ -9,7 +9,7 @@ from pydantic import Field, model_validator
 
 from bemaster.score.models import Data, Holes, Label
 
-from .actions import Calibration, apply_holes
+from .actions import CHANNELS, Calibration, Finger, apply_holes, lift, lower
 
 ORDER = ("LM", "LI", "RI", "RM", "LT", "RT")
 
@@ -82,3 +82,27 @@ def schedule(hand: Calibration, playback: Playback) -> Iterator[tuple[float, flo
                 return
 
     return iterate()
+
+
+class Cycle(Data):
+    op: Literal["cycle"]
+    confirm: Literal["unworn-TPF-fixture"]
+    calibration: Label
+    finger: Finger
+
+
+def round_trip(
+    hand: Calibration, task: Cycle
+) -> tuple[Iterator[tuple[float, float, Batch]], float]:
+    if task.calibration != hand.version:
+        raise ValueError("台架标定已变，请重新检查")
+    joint = hand.joints[CHANNELS[task.finger][0] - 1]
+    out, home = (lift, lower) if joint.home == joint.down else (lower, lift)
+    travel = joint.move_ms / 1000
+    pause = 0.35
+    back = travel + pause
+    jobs = [
+        (-travel, 0.0, Batch(0, joint.move_ms, out(hand, task.finger))),
+        (pause, back, Batch(1, joint.move_ms, home(hand, task.finger))),
+    ]
+    return iter(jobs), back + pause

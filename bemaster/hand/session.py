@@ -7,7 +7,7 @@ from threading import Event
 
 from .actions import Calibration
 from .bus import Axis, Bus
-from .timeline import Playback, schedule
+from .timeline import Cycle, Playback, round_trip, schedule
 
 
 class Stopped(Exception):
@@ -15,19 +15,19 @@ class Stopped(Exception):
 
 
 class Session:
-    def __init__(self, hand: Calibration, playback: Playback):
+    def __init__(self, hand: Calibration, playback: Playback | Cycle):
         self.hand = hand
-        self.playback = playback
-        self.jobs = schedule(hand, playback)
+        if isinstance(playback, Cycle):
+            self.jobs, self.duration = round_trip(hand, playback)
+        else:
+            self.jobs = schedule(hand, playback)
+            self.duration = (len(playback.shapes) - playback.start) * playback.period
         self.cancel = Event()
         self.ready = False
         self.origin: float | None = None
         self.last = time.monotonic()
-        self.failed = ""
 
     def guard(self):
-        if self.failed:
-            raise ValueError(self.failed)
         if self.cancel.is_set():
             raise Stopped
         if time.monotonic() - self.last > 0.50:
@@ -39,7 +39,7 @@ class Session:
         now = time.monotonic()
         if elapsed is None:
             if self.origin is not None:
-                raise ValueError("缺少音频时钟")
+                raise ValueError("缺少同步时钟")
         elif self.origin is None:
             if not self.ready or not -17 <= elapsed <= -self.preroll + 0.1:
                 raise ValueError("预备时间不足")
@@ -64,7 +64,7 @@ class Session:
                 while self.origin is None:
                     self.guard()
                     if time.monotonic() >= timeout:
-                        raise ValueError("音频启动超时")
+                        raise ValueError("同步启动超时")
                     bus.feedback()
                     self.cancel.wait(0.01)
                 self.play(bus, report)
@@ -78,15 +78,17 @@ class Session:
         def elapsed():
             return time.monotonic() - origin
 
-        expected = {}
+        expected = {j.id: (j.home, -self.preroll, True) for j in self.hand.joints}
+        skew_samples = 0
         pending = next(self.jobs, None)
-        end = (len(self.playback.shapes) - self.playback.start) * self.playback.period
         last_report = float("-inf")
         seq = 0
         while True:
             self.guard()
             now = elapsed()
-            if pending is None and now >= end:
+            if pending is None and now >= self.duration:
+                if any(not arrived for _, _, arrived in expected.values()):
+                    raise ValueError("末帧尚未确认到位")
                 return
             if pending is not None and now >= pending[0]:
                 at, due, batch = pending
@@ -112,6 +114,18 @@ class Session:
                     raise ValueError(f"M{i} 位置偏离或到位超时")
                 if near and now >= due:
                     expected[i] = goal, due, True
+            # Consecutive samples distinguish a persistent mismatch from serial read skew.
+            upper, lower = self.hand.joints[4:]
+            progress5 = (positions[5] - upper.down) / (upper.up - upper.down)
+            progress6 = (positions[6] - lower.down) / (lower.up - lower.down)
+            allowance = upper.tolerance / abs(upper.up - upper.down) + lower.tolerance / abs(
+                lower.up - lower.down
+            )
+            skew_samples = (
+                skew_samples + 1 if abs(progress5 - progress6) > max(0.30, allowance) else 0
+            )
+            if skew_samples >= 2:
+                raise ValueError("M5、M6 拇指联动偏差过大")
             if now - last_report >= 0.08:
                 report(
                     {

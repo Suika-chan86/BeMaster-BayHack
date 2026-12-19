@@ -176,6 +176,8 @@ export function HandStrip({ p }: Props) {
 
 export function HandPanel({ p }: Props) {
   const [preview, setPreview] = useState(0);
+  const stop = p.hand.stop;
+  useEffect(() => () => stop(), [stop]);
   const { mode, phase, detail, positions, calibrated, choose, inspect, reset } = p.hand;
   const bench = mode === "bench";
   const active = phase === "preparing" || phase === "playing" || phase === "stopping";
@@ -197,7 +199,7 @@ export function HandPanel({ p }: Props) {
           <button
             type="button"
             aria-pressed={bench}
-            disabled={!local || !calibrated || locked}
+            disabled={!local || !calibrated || locked || p.independent}
             onClick={() => choose("bench")}
           >
             实机台架
@@ -208,6 +210,27 @@ export function HandPanel({ p }: Props) {
         <button type="button" className="hand-stop" onClick={p.stop}>
           停止联动
         </button>
+      )}
+      {p.independent && <p>独立复练已关闭实机输出，请先切回跟随练习。</p>}
+      {bench && (
+        <>
+          <h3>台架单次往返</h3>
+          <div className="hand-fingers">
+            {Object.entries({ RI: "食指", RM: "中指", RR: "无名指", RP: "小指", RT: "拇指" }).map(
+              ([finger, name]) => (
+                <button
+                  type="button"
+                  key={finger}
+                  disabled={phase !== "ready"}
+                  onClick={() => p.hand.cycle(finger, name)}
+                >
+                  {name}
+                </button>
+              ),
+            )}
+          </div>
+          <p>六轴上力，所选手指往返一次后全部卸力。请另行固定陶笛。关闭窗口将取消后续动作。</p>
+        </>
       )}
       {!bench && (
         <>

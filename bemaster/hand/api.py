@@ -17,7 +17,7 @@ from .actions import Calibration
 from .bus import Bus
 from .catalog import verify
 from .session import Session
-from .timeline import Playback
+from .timeline import Cycle, Playback
 
 router = APIRouter()
 CONFIG = Path(__file__).resolve().parents[2] / "data/right-hand.json"
@@ -144,9 +144,12 @@ async def hand_control(socket: WebSocket):
             result = await asyncio.to_thread(inspect)
         else:
             hand = load()
-            playback = Playback.model_validate(msg)
-            verify(playback)
-            session = Session(hand, playback)
+            if isinstance(msg, dict) and msg.get("op") == "cycle":
+                session = Session(hand, Cycle.model_validate(msg))
+            else:
+                playback = Playback.model_validate(msg)
+                verify(playback)
+                session = Session(hand, playback)
             running = True
             await stream(socket, session)
             running = False
