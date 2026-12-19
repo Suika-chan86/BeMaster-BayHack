@@ -1,0 +1,5 @@
+# Keep frontend checkouts consistent with Biome, including on Windows.
+web/** text=auto eol=lf
+website/** text=auto eol=lf
+scripts/build-website.mjs text eol=lf
+vite.config.ts text eol=lf

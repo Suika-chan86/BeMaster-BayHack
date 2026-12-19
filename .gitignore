@@ -5,6 +5,10 @@
 *.pem
 *.key
 
+# Optional self-contained 3D exhibit. The public entry point is website/index.html.
+/index.html
+/BeMaster-Web-Offline.zip
+
 # Dependencies and generated output
 node_modules/
 dist/

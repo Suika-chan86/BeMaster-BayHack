@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#06080e" />
+    <title>BeMaster · 六孔陶笛指法练习与手部外骨骼</title>
+    <meta name="description" content="从《小星星》的四拍开始，听参考音，看六孔陶笛指法，慢练一小节，再关掉提示独立吹奏。了解 BeMaster 手部外骨骼的结构与演奏反馈研究。" />
+    <link rel="icon" type="image/png" sizes="64x64" href="../web/brand/bemaster-icon.png?no-inline" />
+    <link rel="apple-touch-icon" sizes="180x180" href="../web/brand/apple-touch-icon.png" />
+    <link rel="stylesheet" href="./src/site.css" />
+    <script type="module" src="./src/site.ts"></script>
+  </head>
+  <body id="top">
+    <a class="skip" href="#lesson">跳到四拍练习</a>
+    <header>
+      <div class="container bar">
+        <a class="brand" href="#top">
+          <img src="../web/brand/logo.png" alt="" />
+          <img src="../web/brand/wordmark.svg" alt="BeMaster" />
+        </a>
+        <nav aria-label="产品导航">
+          <a href="#lesson">指法练习</a>
+          <a href="#device">手部外骨骼</a>
+          <a href="#review">演奏回看</a>
+          <a href="#questions">常见问题</a>
+        </nav>
+        <a class="pill header-link" href="./practice/#practice">进入练习室 <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+    <main>
+      <section class="hero">
+        <svg class="staff" aria-hidden="true" viewBox="0 0 1300 600" preserveAspectRatio="none">
+          <defs>
+            <path id="line" d="M-10 510 C270 560 340 520 520 400 S820 330 1030 225 S1240 70 1350 46" fill="none" />
+            <linearGradient id="fade"><stop stop-color="#102450" stop-opacity="0"/><stop offset=".51" stop-color="#638dff"/><stop offset="1" stop-color="#a3c1ff"/></linearGradient>
+          </defs>
+          <g stroke="url(#fade)" stroke-width=".8" opacity=".48">
+            <use href="#line" y="-26"/><use href="#line" y="-13"/><use href="#line"/><use href="#line" y="13"/><use href="#line" y="26"/>
+          </g>
+          <g fill="#cbdcff" opacity=".88" class="notes">
+            <path id="note" d="M0 0 v-30 h2 v30 a8 5 -25 1 1 -2 -3Z" transform="translate(411 480) rotate(10)"/>
+            <use href="#note" x="56" y="-34"/><use href="#note" x="764" y="-306"/><use href="#note" x="821" y="-380"/>
+          </g>
+        </svg>
+        <div class="container stage">
+          <div class="intro">
+            <p class="overline"><i></i>六孔陶笛练习 · 手部外骨骼</p>
+            <h1>看懂指法，<br /><em>跟上每一拍。</em></h1>
+            <p class="lede">从音符上方看清下一拍该动哪根手指。<br />用普通六孔陶笛慢练一小节，再关掉提示自己吹。</p>
+            <div class="actions">
+              <a class="pill primary" href="#lesson"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 2 Q4 0 6 1 L16 8 Q17 9 16 10 L6 17 Q4 18 4 16Z" fill="currentColor"/></svg>试练四拍</a>
+              <a class="text-link" href="./practice/#library">浏览曲谱库 <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <div class="viewer">
+            <div class="render">
+              <img id="pose" src="/media/holding.webp" width="1500" height="950" fetchpriority="high" alt="BeMaster 外骨骼双手持蓝色六孔陶笛的模拟姿态" />
+            </div>
+            <div class="view-controls">
+              <fieldset id="poses" aria-label="外骨骼示意图视角" hidden>
+                <button type="button" data-view="holding" aria-pressed="true">持笛</button>
+                <button type="button" data-view="assembly" aria-pressed="false">整机</button>
+                <button type="button" data-view="exploded" aria-pressed="false">拆解</button>
+                <button type="button" data-view="grip" aria-pressed="false">合握</button>
+              </fieldset>
+              <button type="button" class="exhibit" data-exhibit="hero" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg>
+                三维演示
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="pale" id="lesson">
+        <div class="container split">
+          <div>
+            <p class="kicker">01 / 跟随练习</p>
+            <h2>从「拉」到「嗦」，<br />只换一根手指。</h2>
+            <p class="body-copy">试试《小星星》第 2 小节。前两拍指法相同，第 3 拍换指，第 4 拍保持。先听，再跟练。</p>
+            <a id="repeat" class="text-link" href="./practice/?song=star&amp;bar=2#practice">去练习室循环这四拍 <span aria-hidden="true">↗</span></a>
+          </div>
+          <div id="try-score">
+            <p>《小星星》第二小节　6　6　5　–</p>
+            <p>在练习室选择「显示 → 图像谱」，查看每个音符上方的指法。</p>
+          </div>
+        </div>
+        <div class="container steps">
+          <div><h3>预读下一拍</h3><p>用图像谱向前看，或打开侧栏，放大当前指法和下一次换指。</p></div>
+          <div><h3>把难点慢下来</h3><p>选中容易卡住的小节，开预备拍。先跟着节奏动手，再加上气息。</p></div>
+          <div><h3>撤掉提示再试</h3><p>切到独立复练，收起指法和参考旋律。记下没跟上的小节，下次接着练。</p></div>
+        </div>
+      </section>
+      <section id="device" class="device">
+        <div class="container">
+          <div class="section-lead">
+            <div><p class="kicker">02 / 手部外骨骼</p><h2>换指时，手怎样动？</h2></div>
+            <p class="body-copy">从「拉」到「嗦」，右手食指落下，其他手指要稳住。我们正在研发手部外骨骼，希望有一天能让你亲手感受这次换指。</p>
+          </div>
+          <div class="hardware">
+            <figure><img src="/media/hand.webp" loading="lazy" alt="手背上方的驱动组件与指托" /><figcaption><strong>一只手，六个驱动通道</strong>四个分别连接食指到小指，另外两个配合拇指。</figcaption></figure>
+            <figure><img src="/media/mechanism.webp" loading="lazy" alt="舵盘、球头和连杆特写" /><figcaption><strong>食指怎样抬落</strong>舵盘转动，连杆带动食指下方的弧形指托。</figcaption></figure>
+            <figure><img src="/media/thumb.webp" loading="lazy" alt="拇指侧座的两条传动路径" /><figcaption><strong>拇指如何配合</strong>两条传动路径配合，让拇指调整位置并靠近背面孔。</figcaption></figure>
+          </div>
+          <div class="device-note">
+            <p>以上为工程样机的结构仿真。实机仍在台架验证，尚未开放真人佩戴。</p>
+            <button type="button" class="text-link" data-exhibit="fingers" hidden>查看六指交互演示 <span aria-hidden="true">↗</span></button>
+          </div>
+        </div>
+      </section>
+      <section class="pale" id="review">
+        <div class="container split">
+          <div><p class="kicker">03 / 演奏回看</p><h2>哪一拍，<br />值得再练一次？</h2>
+            <p class="body-copy">在练习室标记换指错误、节拍偏差或需要提示的小节。下次问教练「推荐复练」，从自己的记录里找一个起点。</p>
+            <a class="text-link" href="./practice/#practice">打开练习室 <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="research">
+            <p class="status">研发中 · 演奏动作对照</p>
+            <h3>右手食指，跟上了第 3 拍吗？</h3>
+            <p>未来，我们希望在你主动演奏时，读取手指带动舵机产生的信号，按当次速度对齐谱面，再对照每一拍的参考指法。</p>
+            <p>信号与指法的对应关系仍在验证。当前练习只使用手动标记，不采集演奏动作，也不自动评分。</p>
+          </div>
+        </div>
+      </section>
+      <section id="questions" class="pale">
+        <div class="container faq">
+          <h2>常见问题</h2>
+          <div>
+            <details><summary>没有外骨骼，也能练吗？</summary><p>可以。拿一支普通六孔陶笛就能跟练，没有乐器也可以先试听、看谱和练手势。请对照自己的乐器核实示例指法。</p></details>
+            <details><summary>怎样切换指法图？</summary><p>在练习室点「显示」，选择侧栏、图像谱或隐藏。实心表示盖孔，空心表示开孔，下方两个圆对应拇指。独立复练时所有指法提示都会隐藏。</p></details>
+            <details><summary>网页会录音或上传练习记录吗？</summary><p>这个静态版本不使用麦克风。练习教练可用文字和快捷指令。收藏、进度和练习记录保存在当前浏览器，清除站点数据后会丢失。</p></details>
+            <details><summary>能判断我是否按严了孔吗？</summary><p>目前不能。指法图展示要做的动作。即使将来能观测到手指位置，密封、气息和音准仍需要另外验证。</p></details>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="container bar">
+        <a class="brand" href="#top">
+          <img src="../web/brand/logo.png" alt="" />
+          <img src="../web/brand/wordmark.svg" alt="BeMaster" />
+        </a>
+        <a href="./practice/#library">曲谱库</a>
+        <a href="#top">回到顶部 ↑</a>
+      </div>
+    </footer>
+    <dialog id="model" aria-label="手部外骨骼三维结构演示">
+      <div class="model-bar"><span>结构仿真 · 演示动作仅供观察</span><button type="button" aria-label="关闭三维演示">关闭 ×</button></div>
+      <p role="status">正在加载三维演示（约 23 MB）…</p>
+    </dialog>
+  </body>
+</html>
