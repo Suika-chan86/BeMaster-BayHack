@@ -1,5 +1,10 @@
-# Keep frontend checkouts consistent with Biome, including on Windows.
-web/** text=auto eol=lf
-website/** text=auto eol=lf
-scripts/build-website.mjs text eol=lf
-vite.config.ts text eol=lf
+# Keep frontend checkouts consistent with Biome.
+software/web/** text=auto eol=lf
+software/website/** text=auto eol=lf
+software/scripts/build-website.mjs text eol=lf
+software/vite.config.ts text eol=lf
+
+# Preserve print archives and the self-contained preview byte for byte.
+hardware/R17/models/*.3mf binary
+hardware/R17/preview.html binary
+hardware/R17/*.csv text eol=lf

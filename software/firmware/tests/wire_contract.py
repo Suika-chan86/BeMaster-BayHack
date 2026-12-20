@@ -1,6 +1,6 @@
 """Run the real host capture and drive clients against two C++ RAM buses.
 
-Run from the repository root as documented in firmware/README.md.
+Run from the software directory as documented in firmware/README.md.
 No network or hardware access. Inputs are two-state masks, without audio.
 """
 

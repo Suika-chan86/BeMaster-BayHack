@@ -5,9 +5,9 @@
 *.pem
 *.key
 
-# Optional self-contained 3D exhibit. The public entry point is website/index.html.
-/index.html
-/BeMaster-Web-Offline.zip
+# Optional self-contained 3D exhibit. The public entry point is website/software/index.html.
+/software/index.html
+/software/BeMaster-Web-Offline.zip
 
 # Dependencies and generated output
 node_modules/
@@ -30,11 +30,12 @@ __pycache__/
 .DS_Store
 Thumbs.db
 *.log
-data/*.sqlite3*
-data/right-hand.json
-data/pairing/
-data/wifi-poses.json
-data/wifi-drive.json
-data/training/
-data/wifi-drive-right.json
-docs/需求与调试进度.md
+
+# Keep pairing, measurements, personal scores and device backups local.
+/work/
+/data/
+/software/data/*
+!/software/data/right-hand.example.json
+/software/work/
+/software/docs/需求与调试进度.md
+*.sqlite3*

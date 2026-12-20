@@ -12,7 +12,7 @@ async function readExhibit() {
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
     throw new Error(
-      "三维版需要团队离线包中的 index.html。请将它放到仓库根目录，或执行 npm run build:site 构建轻量版。",
+      "三维版需要团队离线包中的 index.html。请将它放到software 目录，或执行 npm run build:site 构建轻量版。",
     );
   }
 }
@@ -28,7 +28,7 @@ if (
     "</body>",
   ].every((tag) => html.includes(tag))
 ) {
-  throw new Error("请检查项目根目录的演示 index.html 是否仍使用相同的视图和手指控件。");
+  throw new Error("请检查software 目录的演示 index.html 是否仍使用相同的视图和手指控件。");
 }
 
 await build({

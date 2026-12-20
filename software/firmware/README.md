@@ -30,7 +30,7 @@ clang++ -std=c++11 -Wall -Wextra -Werror -Itests -DBM_RIGHT_SINGLE_THUMB=1 -fsan
 .pio/candidate-build/native/controller_right
 ```
 
-在仓库根目录运行以下协议测试。右手四轴测试通过 `bridge_four` 仿真同帧发令、返回起点及卸力。加上 `--star` 会用模拟端点实时核对曲库《小星星》整首 48 拍的到位、保持和卸力，不播放声音。原双桥测试覆盖左手和右手三轴的曲谱调度、50 Hz 采集与评分。模拟轴收到目标后立即到位，无法验证实机运动、换指耗时或受力。
+在 `software/` 目录下运行以下协议测试。右手四轴测试通过 `bridge_four` 仿真同帧发令、返回起点及卸力。加上 `--star` 会用模拟端点实时核对曲库《小星星》整首 48 拍的到位、保持和卸力，不播放声音。原双桥测试覆盖左手和右手三轴的曲谱调度、50 Hz 采集与评分。模拟轴收到目标后立即到位，无法验证实机运动、换指耗时或受力。
 
 ```sh
 mkdir -p firmware/.pio/candidate-build/native

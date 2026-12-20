@@ -1,0 +1,11 @@
+﻿盘号,3MF 文件,机型预设,材料预设,层高 mm,墙层数,外墙速度 mm/s,内容,右手件数,左手件数,基础件,增补备件,总件数,字节数,SHA256
+A,A_P2S_Right.3mf,Bambu Lab P2S 0.4 nozzle,Bambu PLA Basic @BBL P2S,0.12,2,60,对锁轴和锁片、止转片、横楔、锁盖、球芯隔套,320,0,150,170,320,8162934,b867db0fe9063d3a2bdcff72ec0043b189a0c66faa0dff3106dc3f612956c1f2
+B,B_P2S_Left.3mf,Bambu Lab P2S 0.4 nozzle,Bambu PLA Basic @BBL P2S,0.12,2,60,对锁轴和锁片、止转片、横楔、锁盖、球芯隔套,0,320,150,170,320,8116560,d2b1e947a423c7dce90ec069afec2f370e4a43e051459d2d22cac0916949d8fc
+C,C_P2S_Right.3mf,Bambu Lab P2S 0.4 nozzle,Bambu PLA Basic @BBL P2S,0.12,2,60,四指摇臂 B/BP、限位杆 C/CP、连杆 D/E,24,0,24,0,24,751304,203a267313c9cefa4e5d3e441a46ad0ed8bc925577361a853ddb31a756fe3b2e
+D,D_P2S_Left.3mf,Bambu Lab P2S 0.4 nozzle,Bambu PLA Basic @BBL P2S,0.12,2,60,四指摇臂 B/BP、限位杆 C/CP、连杆 D/E,0,24,24,0,24,747109,ae9684f8d737275ded0b7277f893d53b1c2a7d98e4403d8f7772571f69728745
+E,E_P2S_Right.3mf,Bambu Lab P2S 0.4 nozzle,Bambu PLA Basic @BBL P2S,0.12,2,60,四指立架与弧托、拇指机构和指托、止挡销,44,0,22,22,44,1739701,05527c09266e8d9f1c07091829eebdd499d95e785a9d6580d09635ad2540b199
+F,F_P2S_Left.3mf,Bambu Lab P2S 0.4 nozzle,Bambu PLA Basic @BBL P2S,0.12,2,60,四指立架与弧托、拇指机构和指托、止挡销,0,44,22,22,44,1741183,dbafbd201fc287a8470950e51ba5545fdae297d7ccd9bc9cd5058e9d65d73465
+G,G_P2S_Both.3mf,Bambu Lab P2S 0.4 nozzle,Bambu PLA Basic @BBL P2S,0.12,2,60,常规拇指托 TF 增补备件,8,8,0,16,16,2326106,f4b58d16ae0ba3f6f0b9d0c26fbdc9fdd67489c14705e191e3b9333d2453098f
+HJ,HJ_A1_Right.3mf,Bambu Lab A1 0.4 nozzle,Bambu PLA Basic @BBL A1,0.16,2,60,掌背底板、带锚、舵机压条和护罩,20,0,10,10,20,2924410,639ea2bef4de434ed15b982002adddab66e4a6da6343ca1a16aded5edca6978c
+IK,IK_A1_Left.3mf,Bambu Lab A1 0.4 nozzle,Bambu PLA Basic @BBL A1,0.16,2,60,掌背底板、带锚、舵机压条和护罩,0,20,10,10,20,2920452,27fe7bf615f5ef4af77b3f7a5eac1fb6af4b9167a3138a9a24f23e4dd0b0a4fa
+L,L_A1_Both.3mf,Bambu Lab A1 0.4 nozzle,Bambu PLA Basic @BBL A1,0.12,2,60,拇指双舵机侧座、侧翼止退键,23,23,6,40,46,503357,22635c5d9931c5c250948ede266acf05483c123db990cdfa70b66e2e81b27ed1

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>R17 手部外骨骼 · 断电装配图解</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#163141;--muted:#506572;--accent:#006953;--line:#d2dfe0;--paper:#fff}
+body{margin:0;background:#f4f7f6;color:var(--ink);font:16px/1.78 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--accent);text-underline-offset:.22em;text-decoration-thickness:1px}
+a:hover,a:focus-visible{color:#ad4c0c}
+.top{background:var(--ink);color:white}
+.top>div,main{max-width:1072px;padding:0 28px;margin:auto}
+.top>div{display:flex;align-items:center;justify-content:space-between;min-height:62px;gap:10px;flex-wrap:wrap}
+.top a{color:white;font-size:14px;text-decoration:none}
+.top strong{font-size:14px;letter-spacing:.12em}
+header{padding:36px 0 24px}
+header p{max-width:850px;color:var(--muted);margin:0}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.34;letter-spacing:-.03em;margin-bottom:10px}
+nav{display:flex;flex-wrap:wrap;gap:10px 23px;margin-top:18px;font-size:15px}
+.warn{background:#fff4e8;color:#733507;border-left:4px solid #cb6a17;padding:15px 20px;margin-bottom:10px}
+section{margin:21px 0 0;padding:26px 32px 30px;background:var(--paper);border:1px solid var(--line);border-radius:8px}
+h2{font-size:23px;line-height:1.45;margin-bottom:14px}
+h2 span{color:var(--accent);font:600 17px/1 ui-monospace,monospace;margin-right:12px}
+h3{margin:18px 0 6px;font-size:17px}
+ol,ul{margin:8px 0 0;padding-left:1.5em}
+li+li{margin-top:7px}
+li::marker{color:var(--accent);font-weight:650}
+p+p{margin-top:10px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:18px 0}
+figure{border:1px solid var(--line);border-radius:6px;overflow:hidden}
+figure>a{display:block;overflow:hidden}
+figure img{width:138%;height:auto;display:block}
+figcaption{font-size:14px;padding:10px 14px;color:var(--muted)}
+.scroll{overflow:auto;margin:16px 0 12px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);text-align:left;padding:7px 11px;white-space:nowrap}
+th{background:#e9f4f0;color:var(--accent)}
+tr:last-child td{border-bottom:1px solid var(--line)}
+.note,footer{color:var(--muted);font-size:14px}
+footer{padding:25px 0 42px}
+@media(max-width:650px){.top>div,main{padding:0 15px}.pair{grid-template-columns:1fr}section{padding:20px 17px}h2{font-size:20px}header{padding:22px 0 18px}body{font-size:15px}}
+@media print{body{background:white;font-size:10pt}.top,nav{display:none}section{padding:10px 0;border:none;margin:0}figure,li,tr,.pair{break-inside:avoid}h2,h3{break-after:avoid}.pair{grid-template-columns:1fr 1fr}.scroll{overflow:visible}th,td{white-space:normal}a{color:inherit;text-decoration:none}}
+</style>
+</head>
+<body>
+<div class="top"><div><strong>BEMASTER　/　R17</strong><a href="preview.html">打开三维预览 ↗</a></div></div>
+<main>
+<header>
+<h1>手部外骨骼断电装配图解</h1>
+<p>先选工位，再按盘号找件。右手和左手分开组装，左手零件通常以 <b>L_</b> 开头。下图取自右手机械示例，左手方向以三维预览中的左手机构为准。尺寸单位均为毫米。</p>
+<nav aria-label="装配章节"><a href="#pick">01 分拣</a><a href="#base">02 掌背与拇指座</a><a href="#linkage">03 关节</a><a href="#ball">04 球头与锁盖</a><a href="#inspect">05 验收</a></nav>
+</header>
+<div class="warn"><strong>全程断开电源和 USB，固定在无人佩戴的台架上。</strong> 先把拉杆与舵盘分离。不要强行回驱舵机，也不要用预览角度或止挡位置设定行程。持笛工位禁止整手合握。</div>
+<section id="pick">
+<h2><span>01</span>分拣与试配</h2>
+<p>在<a href="preview.html#parts">单件查看</a>中选择手别和零件，点击模型查看盘内位置。用<a href="Inventory.csv" download>逐件明细</a>查对象名、互换组和增补备件，用<a href="Plates.csv" download>分盘表</a>核对打印工程，用<a href="BOM.csv" download>采购件表</a>核对非打印件。</p>
+<div class="scroll"><table>
+<thead><tr><th>工位</th><th>四指摇臂与限位杆</th><th>拇指托</th><th>取件盘</th></tr></thead>
+<tbody>
+<tr><td>持笛</td><td>BP + CP</td><td>TPF</td><td>右 C、E　左 D、F</td></tr>
+<tr><td>常规</td><td>B + C</td><td>TF</td><td>右 C、E　左 D、F</td></tr>
+</tbody></table></div>
+<p>同一排的三种零件配套使用。示例中的 BP 是件号后缀，食指持笛摇臂为 F1BP。禁止将 BP 与常规 C 混装。G 盘只有常规 TF 的增补件。</p>
+<p>先取一组球头、螺钉、螺母、隔套、锁盖和楔试配。核对螺纹、螺母槽、锁片小窝与止转片凸刃。螺纹不合、孔槽堵塞或凸刃缺损时暂停装配，检查切片和实物。</p>
+</section>
+<section id="base">
+<h2><span>02</span>掌背底板与拇指座</h2>
+<ol>
+<li>右手取 HJ 盘，左手取 IK 盘。B01 的中央避让口朝腕侧。前掌带两端从板下穿槽，绕过 Anchor1、Anchor2 窄腰后分别从原槽回穿，后带走腕侧槽。软衬避开开口和带槽。</li>
+<li>两手的 T01 双舵机侧座、B04 和 B05 止退键都在 L 盘。B04 锁住 T01 的贯穿榫，B05 从腕侧穿入 T00 上方榫眼。T00 位于右 E 或左 F 盘。检查弹舌是否完整入位。</li>
+<li>舵机线先从前窗折回底槽，留出接头和弯折空间，确认线束不受压。输出轴与线口位于同端，按模型朝向指尖。四指装 B02、B03 压条，拇指装 T02、T03 压条。确认安装耳和走线后再装 B06、B07 与 T05 护罩。</li>
+</ol>
+<div class="pair">
+<figure><a href="images/routing.png"><img src="images/routing.png" alt="舵机前窗与底槽走线示意"></a><figcaption>舵机前窗与回线槽。只核对走线位置，供电与针序需按实物确认。</figcaption></figure>
+<figure><a href="images/thumb.png"><img src="images/thumb.png" alt="右手拇指两根拉杆与侧置舵盘"></a><figcaption>拇指双拉杆。M5 连接内收摇臂 TB，M6 连接下压支座 T04。图中为常规托，持笛改用 TPF。</figcaption></figure>
+</div>
+<p class="note">M1 至 M4 依次对应食指、中指、无名指和小指。采购表按完整六路机械模型计数，实际启用的通道由装配和独立标定决定。</p>
+</section>
+<section id="linkage">
+<h2><span>03</span>闭合关节与安装对锁轴</h2>
+<p>四指根部转盘采用 M3 × 6 薄头螺钉、Ø4 × 4 限距套及薄螺母。先放机械止挡，再合弧槽。F1stop 至 F4stop、TPstop 与 TYstop 须保留，不能拿转轴代替。拇指下压座 T04 的金属螺母须在安装相邻后杆 TD 前侧插就位。</p>
+<div class="scroll"><table>
+<thead><tr><th>关节</th><th>四指持笛</th><th>四指常规</th><th>拇指</th></tr></thead>
+<tbody>
+<tr><td>J1 / TJ1</td><td>A + BP</td><td>A + B</td><td>T04 + TB</td></tr>
+<tr><td>J2 / TJ2</td><td>A + CP</td><td>A + C</td><td>T04 + TC</td></tr>
+<tr><td>J3 / TJ3</td><td>BP + D</td><td>B + D</td><td>TB + TD</td></tr>
+<tr><td>J4 / TJ4</td><td>CP + D</td><td>C + D</td><td>TC + TD</td></tr>
+<tr><td>J5 / TJ5</td><td>BP + E</td><td>B + E</td><td>TB + TE</td></tr>
+<tr><td>J6 / TJ6</td><td>D + F</td><td>D + F</td><td>TD + TPF 或 TF</td></tr>
+<tr><td>J7 / TJ7</td><td>E + F</td><td>E + F</td><td>TE + TPF 或 TF</td></tr>
+</tbody></table></div>
+<p>四指列按同一手指的件号后缀读取。例如右食指 J3 在持笛时连接 F1BP 与 F1D。D 是三孔后杆，E 是两孔前杆。双铰指托 F 的两处关节都须闭合。J6、J7 及指带缺一不可。</p>
+<div class="pair">
+<figure><a href="images/pin.png"><img src="images/pin.png" alt="对锁轴横头转入锁片小窝的示意图"></a><figcaption>对锁轴转到位、尚未点铆的状态。<a href="preview.html#caps">查看对锁轴动画</a></figcaption></figure>
+<div>
+<h3>先按规格配对</h3>
+<p>每手四指用 28 套 JPin / JCap，拇指连杆用 7 套 TPin / TCap，拇指根轴 TY 用 1 套 YPin / YCap。三种规格不能混用。右手取 A 盘，左手取 B 盘。</p>
+<h3>再锁定</h3>
+<p>从球头侧穿入光肩轴。锁片倒角和小窝朝外，长孔套过 T 头后贴至轴肩。转 90°，将横头两端对准小窝。确认关节能自由转动后，按原结构在台架上将横头两端分别点铆入窝。锁片不能粘连杆件或压短轴肩。</p>
+<p>仅靠摩擦或未铆紧的锁片不能承载。拆换时更换整套。关节开裂、白化、熔塌或回转解锁时停用。</p>
+</div>
+</div>
+</section>
+<section id="ball">
+<h2><span>04</span>球头、隔套与止转锁盖</h2>
+<p>先核对<a href="preview.html#lock">球头锁盖动画</a>。舵盘端使用 M2 × 7 和 Shim150。机构端按螺头、金属球芯、打印隔套、摇臂或支座、金属螺母的顺序装配。螺钉只夹紧金属球芯，尼龙球扣必须能自由摆动。</p>
+<div class="pair">
+<figure><a href="images/finger.png"><img src="images/finger.png" alt="右食指球头摇臂背面的螺母槽"></a><figcaption>M1–M4 的金属螺母从摇臂背面装入。选 2.25 厚的 Shim225，先试配头下长约 11 的螺钉。</figcaption></figure>
+<figure><a href="images/thumb-base.png"><img src="images/thumb-base.png" alt="拇指下压座 T04 的螺母侧槽"></a><figcaption>M6 的螺母从 T04 侧槽推入。拇指两路均用 1.50 厚的 Shim150 和 M2 × 10，逐一核实螺纹和头部尺寸。</figcaption></figure>
+</div>
+<div class="pair">
+<figure><a href="images/thumb-side.png"><img src="images/thumb-side.png" alt="M5 球头座、止转片、锁盖及横楔的分解示意"></a><figcaption>M5 的螺母从 TB 侧槽装入。红色为止转片、橙色为锁盖、青色为横楔。分色仅用于识别。</figcaption></figure>
+<div>
+<h3>固定顺序</h3>
+<ol>
+<li>正常锁紧后在螺头与座旁做对位标记。选一片能平放的 Blade00、03、06、09、12 或 15，将凸刃对准十字槽。不得为对槽松开螺钉或用止转片拧螺钉。</li>
+<li>把盖内十边窝对准止转片，沿螺丝轴向将方柱推到底。横楔小端先入，穿过座与方柱，留出拉头。普通楔与 KeyWide 二选一。松脱、歪斜或必须敲击才能装入时停用。</li>
+<li>拆卸时先解除连接，依次抽楔、拔盖、取片，再用批头拆卸。间隙不足时拆下模块，避免撬扭邻件。</li>
+</ol>
+</div>
+</div>
+</section>
+<section id="inspect">
+<h2><span>05</span>断电验收</h2>
+<ol>
+<li>保持舵盘与拉杆分离，在假手上手动检查每个关节的开合、侧摆、止挡和指托跟随。确认带锚、软衬、线口和指带不阻挡活动。</li>
+<li>球孔中心距的模型参考值按 M1 至 M6 依次为 39.39、41.38、38.39、36.40、35.50、46.54。核实实际拉杆的可调范围与旋入余量。重新接杆前，另行核对各侧舵盘相位和机构起点，不能由这些名义尺寸推定初始角度。</li>
+<li>检查螺头对位线、楔位移、轴向窜动以及球扣活动。若底板翘起、关节卡住、线束受拉、螺头转动、锁片松脱或材料开裂，请立即停止，排除问题后重新检查。</li>
+</ol>
+<p class="note">几何检查不能证明指端力、带载行程或封孔效果。更换工位、舵盘或连杆后需重新核验。未完成独立机械和驱动安全验证前，禁止佩戴通电。</p>
+</section>
+<footer>沿用依据　R17 的设计说明明确沿用 R16 打印件几何。本文按 R17 预览及关节对应关系整理，机械插图与名义尺寸来自 R16 装配指南和物料表。点击插图可查看原始参考图。旧图中的界面仅供识别结构，打印件以本目录的十盘分盘表为准。</footer>
+</main>
+</body>
+</html>
