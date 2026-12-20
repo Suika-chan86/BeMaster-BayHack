@@ -1,9 +1,10 @@
-import { Check, ChevronRight, EyeOff, Heart, Image, PanelRight, X } from "lucide-react";
+import { Check, ChevronRight, EyeOff, Heart, Image, PanelRight, Wifi, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Cover } from "./Art";
 import { Coach } from "./coach/Coach";
 import { HandPanel } from "./Hand";
 import { songs } from "./music";
+import { type OpenPractice, PracticeActions } from "./PracticeActions";
 import type { Display, Panel } from "./Score";
 import type { Practice } from "./usePractice";
 
@@ -31,13 +32,25 @@ function Toggle({ label, on, change }: { label: string; on: boolean; change: () 
 type Props = {
   panel: Panel;
   startSong: (id: string) => void;
+  openPractice: OpenPractice;
   p: Practice;
+  train: (tab: "devices" | "history") => void;
   close: () => void;
   display: Display;
   save: (change: Partial<Display>) => void;
   liked: string[];
 };
-export function Panels({ panel, p, close, display, save, liked, startSong }: Props) {
+export function Panels({
+  panel,
+  p,
+  close,
+  display,
+  save,
+  liked,
+  startSong,
+  train,
+  openPractice,
+}: Props) {
   const modal = useRef<HTMLDialogElement>(null);
   const [from, setFrom] = useState(p.loop ? p.loop.from / 4 + 1 : p.bar);
   const [to, setTo] = useState(p.loop ? p.loop.to / 4 : Math.min(p.song.bars.length, p.bar + 1));
@@ -81,33 +94,42 @@ export function Panels({ panel, p, close, display, save, liked, startSong }: Pro
           <>
             <Toggle label="只看收藏" on={savedOnly} change={() => filter(!savedOnly)} />
             {library.map((item) => (
-              <button
-                className="song-item"
-                type="button"
-                key={item.id}
-                onClick={() => {
-                  startSong(item.id);
-                  close();
-                }}
-              >
-                <Cover song={item.id} />
-                <span>
-                  <b>
-                    {item.title}{" "}
-                    {liked.includes(item.id) && <Heart size={14} fill="currentColor" />}
-                  </b>
-                  <small>
-                    {item.source} · {item.bars.length} 小节 · {item.tempo} BPM
-                  </small>
-                </span>
-                {p.song === item ? <Check /> : <ChevronRight />}
-              </button>
+              <div key={item.id} className="library-option">
+                <button
+                  className="song-item"
+                  type="button"
+                  onClick={() => {
+                    startSong(item.id);
+                    close();
+                  }}
+                >
+                  <Cover song={item.id} />
+                  <span>
+                    <b>
+                      {item.title}{" "}
+                      {liked.includes(item.id) && <Heart size={14} fill="currentColor" />}
+                    </b>
+                    <small>
+                      {item.source} · {item.bars.length} 小节 · {item.tempo} BPM
+                    </small>
+                  </span>
+                  {p.song === item ? <Check /> : <ChevronRight />}
+                </button>
+                <PracticeActions song={item} open={openPractice} />
+              </div>
             ))}
             {!library.length && <p>点曲名旁的爱心，即可收藏这首曲子。</p>}
           </>
         )}
         {panel === "history" && (
           <>
+            {import.meta.env.MODE !== "pages" && (
+              <button type="button" className="wifi-shortcut" onClick={() => train("history")}>
+                <Wifi size={19} />
+                Wi-Fi 训练评估记录
+                <ChevronRight size={16} />
+              </button>
+            )}
             {!p.history.length && (
               <p>完整播放到曲末，或在谱面下方标记小节，记录会保存在此浏览器。</p>
             )}
@@ -396,7 +418,18 @@ export function Panels({ panel, p, close, display, save, liked, startSong }: Pro
           </>
         )}
         {panel === "settings" && <p>空格键播放或暂停，左右方向键切换音符，Esc 退出专注看谱。</p>}
-        {panel === "device" && <HandPanel p={p} />}
+        {panel === "device" && (
+          <>
+            {import.meta.env.MODE !== "pages" && (
+              <button type="button" className="wifi-shortcut" onClick={() => train("devices")}>
+                <Wifi size={19} />
+                Wi-Fi 训练与标定
+                <ChevronRight size={16} />
+              </button>
+            )}
+            <HandPanel p={p} />
+          </>
+        )}
       </div>
     </dialog>
   );

@@ -16,6 +16,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Cover } from "./Art";
 import { clock, playScore, readScore, type Song, songs } from "./music";
+import { type OpenPractice, PracticeActions } from "./PracticeActions";
 import { ThemeArt } from "./ThemeArt";
 import type { Practice } from "./usePractice";
 
@@ -113,10 +114,11 @@ type Props = {
   liked: string[];
   favorite: (id: string) => void;
   start: (id: string) => void;
+  train: OpenPractice;
   modal: boolean;
 };
 
-export function Home({ p, liked, favorite, start, modal }: Props) {
+export function Home({ p, liked, favorite, start, modal, train }: Props) {
   const [query, search] = useState("");
   const [filter, setFilter] = useState("全部");
   const preview = usePreview(p.sound.volume, modal);
@@ -301,7 +303,7 @@ export function Home({ p, liked, favorite, start, modal }: Props) {
               <X size={15} />
             </button>
           )}
-          <div className="track-list">
+          <div className="track-list" data-practice={import.meta.env.MODE !== "pages"}>
             <div className="track-row heading" aria-hidden="true">
               <span>曲目</span>
               <span>难度</span>
@@ -309,6 +311,9 @@ export function Home({ p, liked, favorite, start, modal }: Props) {
               <span>时长</span>
               <span>试听</span>
               <span>收藏</span>
+              {import.meta.env.MODE !== "pages" && (
+                <span className="practice-heading">右手练习</span>
+              )}
             </div>
             {results.map((song) => {
               const isLiked = liked.includes(song.id);
@@ -360,6 +365,7 @@ export function Home({ p, liked, favorite, start, modal }: Props) {
                   >
                     <Heart fill={isLiked ? "currentColor" : "none"} />
                   </button>
+                  <PracticeActions song={song} open={train} />
                   <button
                     type="button"
                     className="icon enter"

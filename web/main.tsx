@@ -10,6 +10,7 @@ import {
   Mic,
   Settings,
   Unplug,
+  Wifi,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -17,19 +18,35 @@ import { Brand, Cover } from "./Art";
 import { Diagnostics } from "./Diagnostics";
 import { HandStrip } from "./Hand";
 import { Home } from "./Home";
+import { type Song, songs } from "./music";
 import { Panels } from "./Panels";
 import { Player } from "./Player";
 import { type Display, Guide, type Panel, Score } from "./Score";
+import { Training } from "./training/Training";
 import { useLocal, usePractice } from "./usePractice";
 import "./style.css";
 import "./controls.css";
 import "./diagnostics.css";
 import "./home.css";
 import "./coach/coach.css";
+import "./training/training.css";
+
+const query = new URLSearchParams(location.search);
+const entry = import.meta.env.MODE !== "pages" ? query.get("training") : null;
+const rightFirstUrl = entry === "right-first";
+// A deep link can open a score for review. It cannot start a device session.
+const driveSong =
+  entry === "right-drive" ? songs.find((s) => s.id === query.get("song")) : undefined;
 
 function Studio() {
   const p = usePractice();
-  const [panel, setPanel] = useState<Panel | null>(null);
+  const [panel, setPanel] = useState<Panel | "training" | null>(
+    rightFirstUrl || driveSong ? "training" : null,
+  );
+  const [trainingSong, setTrainingSong] = useState<Song | undefined>(driveSong);
+  const [trainingTab, setTrainingTab] = useState<
+    "assess" | "devices" | "history" | "first" | "drive"
+  >(rightFirstUrl ? "first" : driveSong ? "drive" : "assess");
   const [full, focus] = useState(false);
   const [page, setPage] = useState(location.hash);
   const practice = page === "#practice";
@@ -81,6 +98,14 @@ function Studio() {
     if (p.hand.mode === "bench" || !["display", "sound", "settings", "coach"].includes(type))
       p.pause();
     setPanel(type);
+  }
+  function train(start: "assess" | "devices" | "history" | "drive" = "assess", song?: Song) {
+    pendingSong.current = "";
+    setTrainingSong(song);
+    setTrainingTab(start);
+    p.pause();
+    p.hand.choose("simulation");
+    setPanel("training");
   }
   function save(change: Partial<Display>) {
     if (change.inline === false && change.hints) focus(false);
@@ -154,6 +179,17 @@ function Studio() {
               <AudioLines />
               练习室
             </button>
+            {import.meta.env.MODE !== "pages" && (
+              <button
+                type="button"
+                className="wifi-launch"
+                aria-haspopup="dialog"
+                onClick={() => train()}
+              >
+                <Wifi />
+                Wi-Fi 训练
+              </button>
+            )}
             <button type="button" onClick={() => open("history")}>
               <History />
               练习记录
@@ -177,7 +213,14 @@ function Studio() {
         </div>
       </header>
       {!practice ? (
-        <Home p={p} liked={liked} favorite={favorite} modal={!!panel} start={startSong} />
+        <Home
+          p={p}
+          liked={liked}
+          favorite={favorite}
+          modal={!!panel}
+          start={startSong}
+          train={train}
+        />
       ) : (
         <main className="wrap workspace">
           <div className="song">
@@ -278,16 +321,29 @@ function Studio() {
           <Player p={p} open={open} />
         </main>
       )}
-      {panel && (
-        <Panels
-          panel={panel}
-          startSong={startSong}
+      {panel === "training" ? (
+        <Training
           p={p}
+          initialTab={trainingTab === "first" ? "assess" : trainingTab}
+          initialSong={trainingSong}
+          initialLayout={trainingTab === "drive" ? "BM4R2" : "standard"}
+          rightFirst={trainingTab === "first"}
           close={() => setPanel(null)}
-          display={{ ...display, hints: guideOpen && (!full || illustrated) }}
-          save={save}
-          liked={liked}
         />
+      ) : (
+        panel && (
+          <Panels
+            train={train}
+            panel={panel}
+            openPractice={train}
+            startSong={startSong}
+            p={p}
+            close={() => setPanel(null)}
+            display={{ ...display, hints: guideOpen && (!full || illustrated) }}
+            save={save}
+            liked={liked}
+          />
+        )
       )}
     </div>
   );

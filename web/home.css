@@ -275,7 +275,7 @@
   color: #698078;
   min-height: 44px;
 }
-.heading span:where(:nth-last-child(-n + 2)),
+.heading span:where(:nth-child(n + 5)),
 .track-row .icon {
   justify-self: center;
 }
@@ -796,5 +796,92 @@
   }
   .track-name strong {
     font-size: 14px;
+  }
+}
+
+/* Keep the two practice actions on the song row while space permits. */
+.track-list[data-practice="true"] {
+  container: songs / inline-size;
+}
+.practice-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.practice-actions button {
+  border-radius: 9px;
+  padding: 0 11px;
+  min-height: 36px;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.practice-actions .assess-song {
+  background: #e7f6ef;
+  color: #08694e;
+  border: 1px solid #e7f6ef;
+}
+.practice-actions .drive-song {
+  color: #265b67;
+  background: #f6fafb;
+  border: 1px solid #cfe1e6;
+}
+@media (hover: hover) {
+  .practice-actions .assess-song:hover {
+    color: white;
+    background: var(--deep);
+    border-color: var(--deep);
+  }
+  .practice-actions .drive-song:hover {
+    background: #e2f2f5;
+    border-color: #9ec3cd;
+  }
+}
+.library-option:has(.practice-actions) {
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--line);
+}
+.library-option .practice-actions {
+  margin-left: 66px;
+}
+@media (max-width: 430px) {
+  .library-option .practice-actions {
+    margin-left: 0;
+  }
+  .library-option .practice-actions button {
+    flex: 1;
+    padding-inline: 5px;
+  }
+}
+@container songs (min-width: 730px) {
+  .track-row {
+    grid-template-columns: minmax(0, 1fr) 9% 11% 8% 46px 46px 239px 24px;
+  }
+  .track-row .track-time,
+  .track-row.heading span:nth-child(4) {
+    display: block;
+  }
+  .track-row .practice-actions {
+    justify-self: center;
+  }
+}
+@container songs (max-width: 729.99px) {
+  .practice-heading {
+    display: none;
+  }
+  .track-row .practice-actions {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin: 0 0 13px 61px;
+  }
+}
+@container songs (max-width: 510px) {
+  .track-row .practice-actions {
+    margin-left: 0;
+  }
+  .track-row .practice-actions button {
+    flex: 1;
+    min-height: 38px;
+    padding-inline: 6px;
   }
 }
