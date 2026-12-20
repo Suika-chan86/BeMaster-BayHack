@@ -7,14 +7,17 @@ const hands = [
   { label: "右手", keys: ["RI", "RM", "RT"] },
 ] as const;
 const fingers = ["食指", "中指", "拇指"];
-const frame = z.object({
-  mode: z.literal("simulation"),
-  targetMs: z.number().int().nonnegative(),
-  holes: z.record(
-    z.enum(["LI", "LM", "LT", "RI", "RM", "RT"]),
-    z.union([z.literal(0), z.literal(1)]),
-  ),
-});
+const frame = /* @__PURE__ */ createFrameSchema();
+function createFrameSchema() {
+  return z.object({
+    mode: z.literal("simulation"),
+    targetMs: z.number().int().nonnegative(),
+    holes: z.record(
+      z.enum(["LI", "LM", "LT", "RI", "RM", "RT"]),
+      z.union([z.literal(0), z.literal(1)]),
+    ),
+  });
+}
 
 export function Diagnostics() {
   const [current, show] = useState<z.infer<typeof frame> | null>(null);

@@ -6,7 +6,10 @@ import { Turn } from "./realtime";
 const local =
   import.meta.env.MODE !== "pages" &&
   ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
-const result = z.object({ intent: z.string(), text: z.string().max(64) });
+const result = /* @__PURE__ */ createResultSchema();
+function createResultSchema() {
+  return z.object({ intent: z.string(), text: z.string().max(64) });
+}
 const limit = 16000 * 6;
 
 export async function readiness(signal: AbortSignal) {

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wi-Fi 标定指南 · BeMaster</title>
+<style>
+body:not([data-scope="right"]) .right,body[data-scope="right"] .both{display:none}
+*{box-sizing:border-box}body{margin:0;background:#f2f6f4;color:#203932;font:16px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{max-width:860px;margin:auto;padding:28px 18px 64px}header{display:flex;justify-content:space-between;gap:12px;align-items:center;color:#097459;font-weight:650}
+a{color:#036b56}article{background:white;border:1px solid #dce7df;border-radius:22px;padding:clamp(18px,4vw,42px);margin-top:18px}
+h1,h2,h3{line-height:1.35;margin:0 0 15px}h1{font-size:clamp(25px,4vw,36px);letter-spacing:-.7px}
+h2{font-size:21px}h2 span{color:#118268;margin-right:12px;font-variant-numeric:tabular-nums}
+h3{font-size:17px;margin:24px 0 8px}p{margin:9px 0}aside{background:#fdf3e1;border-left:3px solid #daa350;padding:12px 16px;color:#784408;border-radius:6px;margin:20px 0}
+section{margin-top:26px;padding-top:24px;border-top:1px solid #dce7df}ol,ul{padding-left:1.4em}li{margin-bottom:10px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:16px 0}
+td,th{text-align:left;border-bottom:1px solid #dce7df;padding:10px 8px}th{background:#eef6f2;font-weight:600}td:first-child{white-space:nowrap}
+small{color:#546e64}strong{color:#006d56}.sheet{overflow-x:auto}button{font-size:14px;color:white;background:#08785b;border:0;border-radius:9px;padding:9px 15px;cursor:pointer}
+@media print{main,article{margin:0;padding:0;border:0}header{display:none}body{background:white;font-size:12px}table{font-size:11px}section,table{break-inside:avoid}}
+</style></head>
+<body><main>
+<header><span>BeMaster　/　六孔陶笛</span><button onclick="window.print()">打印指南</button></header>
+<article>
+<p class="right"><strong>仅右手模式</strong>　右手控制板独立连接热点。仅识别右食指、右中指和右拇指。左手不必通电，不参与本次评分或驱动。</p>
+<h1><span class="both">第一次标定双手</span><span class="right">第一次标定右手</span></h1>
+<p>先辨认每个孔的抬起和放下位置，就能做指法评估。只有准备做无人台架驱动时，才需要填写软限位和换指耗时。</p>
+<aside>拆装前<span class="both">切断两侧舵机动力</span><span class="right">切断舵机动力</span>。先用固定夹具、假手和实际陶笛核对机构，不要用自己的手充当负载。卸力后齿轮仍可能有较大阻力。发现卡住、夹紧或需用力推动时立即停下，切断动力，不要硬掰。</aside>
+<section><h2><span>01</span>确认阶段与通道</h2>
+<p><strong>仍是裸轴</strong>　可以做<span class="both">双手自检</span><span class="right">右手自检</span>、实时监测、模拟试练。暂不保存指位。之前试转的 600 步或 135° 不能用来推断按孔位置。</p>
+<p><strong>已装好连杆</strong>　断电确认推杆、指托及拇指托无干涉，夹具固定后再接电。上电只打开「Wi-Fi 训练 → <span class="right">仅右手 → </span>设备标定 → <span class="both">双手自检</span><span class="right">右手自检</span>」。<span class="both">两侧必须全部卸力</span><span class="right">右手必须全部卸力</span>且可随时切断电源。</p>
+<table><thead><tr><th>每手 ID</th><th>手指</th><th>需要记录</th></tr></thead>
+<tbody><tr><td>1、2</td><td>食指、中指</td><td>每指各一对抬起位、放下位</td></tr>
+<tr><td>右 5</td><td>右拇指</td><td>记录一个抬起位和一个放下位</td></tr><tr class="both"><td>左 5、6</td><td>左拇指</td><td>一次采集两个数，方向可以不同</td></tr>
+<tr class="right"><td>右 6</td><td>第二拇指关节</td><td>BM4R2 单独记录两端，评分只看 5 号</td></tr>
+<tr><td>3、4</td><td>无名指、小指</td><td>只读，保留原始数据。不用装连杆、标定或填台架参数</td></tr></tbody></table>
+<p>点击「实时监测」。在已确认能轻松回驱的夹具上逐指核对读数，<span class="both">左食指应主要改变 L1</span><span class="right">右食指应主要改变 R1</span>，右拇指评分看 R5。<span class="right">使用 BM4R2 时还需分开核对 R5、R6。</span>若轴不跟随或联动错误，先排查连杆、ID 或手别。不能轻松回驱时，应改用独立角度或孔位传感器。</p></section>
+<section><h2><span>02</span>先从<span class="both">左手食指</span><span class="right">右手食指</span>做一对端点</h2>
+<ol>
+<li>停止实时监测。在「设备标定」选「<span class="both">左手 → 食指</span><span class="right">右手 → 食指</span>」。</li>
+<li>在夹具上将指托置于刚好完全离开音孔的姿态，保持静止，点「记录抬起位」。避免取机械极限。</li>
+<li>在夹具上使模拟指腹刚好覆盖音孔，独立检查孔位，不继续向下压。保持静止，点「记录放下位」。</li>
+<li><span class="both">回看 L1</span><span class="right">回看 R1</span> 的两列数值。每次保存均复读三次。重复摆回端点，确认读数可重复。若短行程经过 4095 和 0 的交界，采集会按较短的方向识别，台架助力保持锁定。静止波动过大或两端过近时先调整装配。</li>
+<li><span class="both">依次完成左中、左拇、右食、右中、右拇</span><span class="right">接着完成右中指、右拇指</span>。三指评分只使用右拇指 5 号。<span class="both">六个指位共七路、十四个端点值</span><span class="right">右手三指共六个姿态、三路、六个端点值</span>。</li>
+</ol>
+<p class="right"><strong>右手 BM4R2 四轴台架</strong>　在右手自检通过、无人佩戴、夹具固定且已卸力时，用同一离孔姿态分别记录拇指 5 号和 6 号抬起位，再用同一盖孔姿态分别记录放下位。仅在能轻松回驱时进行。两个关节有各自的数值和方向。即使谱面中拇指始终盖孔，启动前也要核验两个关节的起点、限位与到位时间。6 号行程上限为 170 步。</p>
+<p>只读识别采用单圈较短路径，至少 8 步、不到半圈。请用实时监测复核实际运动方向和重复性。台架驱动不能跨零，食指、中指各不超过 512 步，拇指 5 号不超过 204 步<span class="both">，左手 6 号不超过 170 步</span>。这些软件边界不能当作安全人体行程。不同手型、重新装盘、换笛或调整连杆后请重新标定。</p></section>
+<section><h2><span>03</span>核对跟谱与评分</h2>
+<p>在「训练评估」选择曲目、速度与小节，先用「只练一小节」检查预备和节奏。完成自检、标定后点「开始采集评分」。采集只读。真人使用还需独立确认回驱阻力、机械限位、快速脱离和佩戴安全。不能满足时留在夹具上验证。</p>
+<p>未完成标定时，可选「只采集，稍后评分」。保留同一套装配、同一手型与同一按孔关系，再从「训练记录」打开原记录补评。换了装配后不要把新标定套到旧记录上。</p>
+<p>每手每秒采集约 50 组位置。60 BPM 的一拍持续 1 秒，约 50 组。120 BPM 的两拍也约 50 组。同一指法不应重复换指。休止允许预先准备。测到的是编码器姿态和动作时机，真正的封孔、气息和音准还需另行验证。</p>
+<p>完成端点后可在「实时监测」观察重复抬落，用被动行程时间检查动作是否稳定。被动动作的耗时受操作者影响，不可直接填入下面的台架到位时间。</p></section>
+<section><h2><span>04</span>只有无人驱动台架才填写下列参数</h2>
+<p>在「曲谱助力」自检后，逐轴核对最近一次卸力位置。练习参考区间来自手动记录的抬落位，按单圈短弧计算。超出参考区间只说明读数与练习姿态有差异，无法据此判断是否碰到机械止挡。不要为了匹配数值而强推机构。</p>
+<p>台架起点来自已独立核验且有效的台架参数。起点允许误差取到位容差和 4 步中的较小值，同时必须在软限位内。任一轴未通过时，先断电核对。即使自检通过，启动前也会重新读取位置。</p>
+<aside>单凭编码器数据无法确定机械安全边界或手指受力。没有夹具、急停、独立验证过的限位或带载测量时，请保留助力关闭。不要通过增加扭矩或放宽限位来消除报错。</aside>
+<table><thead><tr><th>参数</th><th>如何取得</th></tr></thead><tbody>
+<tr><td>起点</td><td>食、中、拇指从已核对的抬落姿态中选。<span class="both">左拇指两轴同步选择。</span></td></tr>
+<tr><td>下限、上限</td><td>先断电，在固定夹具上检查实际活动路径、装配间隙和硬件止挡。只采用独立验证过、留有机械余量的工作区间。必须包住两个目标和起点。不要扫到碰撞点找限位。</td></tr>
+<tr><td>速度、加速度</td><td>填入已在同一装配和代表性假负载上验证的步/秒和加速度档位。更改后重新测量时间。</td></tr>
+<tr><td>输出上限</td><td>单位为千分比，程序最多允许 100‰，同时不能高于板端原限值。这个量不等于指端力，需单独测力验证。</td></tr>
+<tr><td>到位时间</td><td>在具备独立保护的无人试验台上测量发令至稳定到达目标的时间，分别重复测抬、落，取较慢方向的可靠上界并留余量。<span class="both">左拇指取两轴都稳定的时刻。</span></td></tr>
+<tr><td>容差</td><td>根据重复到位后的编码器误差和实际孔位允许偏差确定，须小于两端间距的一半。若误差超出孔位要求，先修复装配。</td></tr>
+</tbody></table>
+<p>在「曲谱助力 → 台架参数」填写已实测数据并设有效期。保存不会驱动，修改后需重新自检。启动时可能在首拍前动作。操作员须在场并能直接<span class="both">切断两侧动力</span><span class="right">切断动力</span>，不得真人佩戴上力。网页停止或失联保护不能代替物理急停。</p></section>
+<section><h2><span>05</span>现场记录表</h2><div class="sheet"><table id="sheet"><thead><tr><th>轴</th><th>抬位</th><th>落位</th><th>起点</th><th>下限</th><th>上限</th><th>速度</th><th>加速</th><th>输出</th><th>容差</th><th>毫秒</th></tr></thead><tbody></tbody></table></div>
+<small>自动带入已保存的端点与有效台架参数。空白表示未录入。3、4 号只读，不列入表格。只读查看，不触发设备连接。</small>
+<p><a href="/">回到 BeMaster</a></p></section></article></main>
+<script>
+const params=new URLSearchParams(location.search);
+const scope=params.get('scope')==='right'?'right':'both';
+const four=scope==='right' && params.get('layout')==='BM4R2';
+const query='?scope='+scope+(four?'&layout=BM4R2':'');
+document.body.dataset.scope=scope;
+const rows=document.querySelector('#sheet tbody');
+async function fill(){
+ const [profile,rig]=await Promise.all(['/api/training/profile','/api/training/rig'].map(async url=>{try{return await (await fetch(url+query,{cache:'no-store'})).json()}catch{return {}}}));
+ for(const hand of (scope==='right'?['R']:['L','R']))for(const i of (hand==='R'&&!four?[0,1,4]:[0,1,4,5])){
+ const a=four&&i===5?profile.profile?.rightSix:profile.profile?.[hand]?.[i],r=rig[hand]?.[i];
+ const values=[hand+(i+1),a?.up,a?.down,...['home','low','high','speed','acc','cap','tolerance','move_ms'].map(k=>r?.[k])];
+ const tr=rows.insertRow();for(const value of values)tr.insertCell().textContent=value??'';
+ }
+}
+fill();
+</script></body></html>

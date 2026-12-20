@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { playScore, type Range, readScore, type Sound, songs } from "./music";
+import { useHand } from "./useHand";
 
 export function useLocal<T>(key: string, initial: T) {
   const [value, setValue] = useState<T>(() => {
@@ -31,6 +32,8 @@ export type Entry = {
 };
 
 export function usePractice() {
+  const hand = useHand();
+  const stopHand = hand.stop;
   const [id, setId] = useLocal("song", "star");
   const song = songs.find((s) => s.id === id) ?? songs[0];
   const notes = useMemo(() => readScore(song), [song]);
@@ -96,18 +99,21 @@ export function usePractice() {
 
   const pause = useCallback(() => {
     revision.current++;
+    stopHand();
     engine.current?.stop();
     engine.current = null;
     setRunning(false);
     setCount(0);
-  }, []);
+  }, [stopHand]);
   useEffect(() => {
     const hidden = () => {
       if (document.hidden) pause();
     };
     document.addEventListener("visibilitychange", hidden);
+    window.addEventListener("pagehide", pause);
     return () => {
       document.removeEventListener("visibilitychange", hidden);
+      window.removeEventListener("pagehide", pause);
       engine.current?.stop();
       void audio.current?.close();
     };
@@ -129,37 +135,69 @@ export function usePractice() {
       ].slice(0, 200),
     );
   }
+  function unlockAudio() {
+    audio.current ??= new AudioContext();
+    if (audio.current.state !== "running") void audio.current.resume().catch(() => {});
+  }
   async function play(start = beat >= end ? begin : beat) {
+    const linked = hand.mode === "bench" && !independent;
+    if (linked) {
+      if (hand.phase !== "ready") {
+        setMessage("请先检查台架，等待停机完成");
+        return;
+      }
+      if (
+        !window.confirm(
+          "启动右手 6 台舵机？仅限无人佩戴的固定台架。请确认 TPF 装配、各轴起点、指法表及独立断电开关均已核对。",
+        )
+      )
+        return;
+      start = Math.floor(start);
+    }
     const token = ++revision.current;
     setMessage("");
     try {
       audio.current ??= new AudioContext();
       const ctx = audio.current;
       if (ctx.state !== "running") await ctx.resume();
-      if (token !== revision.current) return;
+      if (token !== revision.current || document.hidden) return;
       setRunning(true);
-      engine.current = playScore(
-        ctx,
-        notes,
-        start,
-        length,
-        loop,
-        tempo,
-        { ...sound, melody: sound.melody && !independent },
-        (position, remaining) => {
-          setBeat(position);
-          setCount(remaining);
-        },
-        () => {
-          engine.current = null;
-          setBeat(length);
-          setRunning(false);
-          record("播放完成", Math.floor(start / 4) + 1, song.bars.length);
-        },
-      );
-    } catch {
+      const beginAudio = (preroll = 0.035) => {
+        if (token !== revision.current || document.hidden || ctx.state !== "running")
+          throw new Error("音频尚未就绪，已取消联动");
+        engine.current = playScore(
+          ctx,
+          notes,
+          start,
+          length,
+          loop,
+          tempo,
+          { ...sound, melody: sound.melody && !independent },
+          (position, remaining) => {
+            setBeat(position);
+            setCount(remaining);
+          },
+          () => {
+            engine.current = null;
+            stopHand();
+            setBeat(length);
+            setRunning(false);
+            record("播放完成", Math.floor(start / 4) + 1, song.bars.length);
+          },
+          preroll,
+        );
+        const elapsed = engine.current.elapsed;
+        return () => (ctx.state === "running" ? elapsed() : Number.NaN);
+      };
+      if (linked)
+        hand.prepare(song.id, notes, start, length, loop, tempo, {
+          start: beginAudio,
+          abort: pause,
+        });
+      else beginAudio();
+    } catch (error) {
       pause();
-      setMessage("无法启用音频，请检查浏览器的声音权限");
+      setMessage(error instanceof Error ? error.message : "无法启动播放，请检查声音权限");
     }
   }
   function seek(at: number) {
@@ -202,10 +240,14 @@ export function usePractice() {
   }
   function mode(solo: boolean) {
     pause();
+    if (solo) hand.choose("simulation");
     setIndependent(solo);
     setBeat(begin);
   }
   return {
+    hand,
+    unlockAudio,
+    play,
     song,
     notes,
     beat,
@@ -227,6 +269,7 @@ export function usePractice() {
     restart: () => {
       pause();
       setBeat(begin);
+      if (hand.mode === "bench" && running) return;
       return play(begin);
     },
     pause,

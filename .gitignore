@@ -31,3 +31,10 @@ __pycache__/
 Thumbs.db
 *.log
 data/*.sqlite3*
+data/right-hand.json
+data/pairing/
+data/wifi-poses.json
+data/wifi-drive.json
+data/training/
+data/wifi-drive-right.json
+docs/需求与调试进度.md

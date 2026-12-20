@@ -1,10 +1,11 @@
-import profile from "../bemaster/score/simulation.json";
+import profile from "../bemaster/score/pendant-c.json";
 import catalog from "./catalog.json";
 
 export const solfege = ["休", "Do", "Re", "Mi", "Fa", "Sol", "La", "Si"];
 const frequencies = [0, 261.626, 293.665, 329.628, 349.228, 391.995, 440, 493.883];
 
-// 演奏者视角，左中、左食、右食、右中、左拇、右拇。仅供模拟，待实物校准。
+// 演奏者视角，左中、左食、右食、右中、左拇、右拇。按 C 调挂坠笛指法参考，待核对实物。
+export const fingeringVersion = profile.fingeringVersion;
 export const fingers = ["左手中指", "左手食指", "右手食指", "右手中指", "左手拇指", "右手拇指"];
 const order = ["LM", "LI", "RI", "RM", "LT", "RT"] as const;
 const shape = (holes: typeof profile.initialHoles) => order.map((key) => holes[key]).join("");
@@ -42,6 +43,8 @@ export type Note = {
 export function readScore(song: Song): Note[] {
   const notes: Note[] = [];
   for (const [bar, text] of song.bars.entries()) {
+    if (!/^[0-7-]{4}$/.test(text) || (!bar && text.startsWith("-")))
+      throw new Error(`第 ${bar + 1} 小节的简谱无法识别`);
     for (const [beat, symbol] of [...text].entries()) {
       const previous = notes.at(-1);
       if (symbol === "-" && previous) previous.beats++;
@@ -66,7 +69,7 @@ export function clock(seconds: number) {
 export type Range = { from: number; to: number };
 export type Sound = { melody: boolean; click: boolean; volume: number; countIn: boolean };
 
-// Only the browser simulation uses this clock. One output bus per run lets pause,
+// The UI and the optional bench session share this clock. One output bus lets pause,
 // seek, tempo changes and A/B edits silence every queued sound together.
 export function playScore(
   ctx: AudioContext,
@@ -78,12 +81,13 @@ export function playScore(
   options: Sound,
   onFrame: (position: number, count: number) => void,
   onEnd: () => void,
+  preroll = 0.035,
 ) {
   const beat = 60 / bpm;
   const end = loop?.to ?? last;
   const count = options.countIn ? 4 : 0;
   const offset = start - Math.floor(start);
-  const origin = ctx.currentTime + 0.035 + count * beat;
+  const origin = ctx.currentTime + preroll + count * beat;
   const output = ctx.createGain();
   output.connect(ctx.destination);
   output.gain.value = options.volume;
@@ -141,6 +145,7 @@ export function playScore(
   }
   tick();
   return {
+    elapsed: () => ctx.currentTime - origin,
     stop() {
       cancelAnimationFrame(frame);
       output.disconnect();
